@@ -1,0 +1,152 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+@dataclass
+class AppConfiguration:
+    """Production configuration system for Cortex v1.0."""
+
+    name: str = "cortex-v1"
+    version: str = "1.0.0"
+    environment: str = "production"
+    debug: bool = False
+
+    # Paths
+    base_dir: Path = field(default_factory=lambda: Path.cwd())
+    config_dir: Path = field(default_factory=lambda: Path.cwd() / "config")
+    data_dir: Path = field(default_factory=lambda: Path.cwd() / "data")
+    logs_dir: Path = field(default_factory=lambda: Path.cwd() / "logs")
+    plugins_dir: Path = field(default_factory=lambda: Path.cwd() / "plugins")
+
+    # Feature flags
+    enable_timeline: bool = True
+    enable_episode_manager: bool = True
+    enable_plugin_loading: bool = True
+    capability_sandboxing: bool = True
+
+    # Observation settings
+    default_sampling_interval: float = 1.0
+    max_episode_duration: int = 3600  # seconds
+
+    def validate(self) -> None:
+        """Validate configuration values."""
+        if self.default_sampling_interval <= 0:
+            raise ValueError(f"default_sampling_interval must be positive, got {self.default_sampling_interval}")
+        if self.max_episode_duration <= 0:
+            raise ValueError(f"max_episode_duration must be positive, got {self.max_episode_duration}")
+
+    def ensure_directories(self) -> None:
+        """Ensure runtime directories exist."""
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+
+    @classmethod
+    def load(cls, path: Path | None = None) -> AppConfiguration:
+        """Load configuration from TOML file with environment variable overrides."""
+        config_data: dict[str, Any] = {}
+
+        # Search paths if not explicitly provided
+        candidate_paths = [path] if path else [
+            Path.cwd() / "config" / "config.toml",
+            Path.cwd() / "config.toml",
+        ]
+
+        for p in candidate_paths:
+            if p and p.exists() and p.is_file():
+                try:
+                    import tomllib
+                    with open(p, "rb") as f:
+                        config_data = tomllib.load(f)
+                    break
+                except Exception as e:
+                    raise RuntimeError(f"Failed to parse configuration file '{p}': {e}") from e
+
+        # Resolve path strings to Path objects
+        base_dir = Path(config_data.get("base_dir", Path.cwd()))
+        config_dir = Path(config_data.get("config_dir", base_dir / "config"))
+        data_dir = Path(config_data.get("data_dir", base_dir / "data"))
+        logs_dir = Path(config_data.get("logs_dir", base_dir / "logs"))
+        plugins_dir = Path(config_data.get("plugins_dir", base_dir / "plugins"))
+
+        # Environment variable overrides
+        debug_env = os.environ.get("CORTEX_DEBUG")
+        debug_val = config_data.get("debug", False)
+        if debug_env is not None:
+            debug_val = debug_env.strip().lower() in ("1", "true", "yes", "on")
+
+        env_val = os.environ.get("CORTEX_ENVIRONMENT", config_data.get("environment", "production"))
+        if "CORTEX_DATA_DIR" in os.environ:
+            data_dir = Path(os.environ["CORTEX_DATA_DIR"])
+        if "CORTEX_LOGS_DIR" in os.environ:
+            logs_dir = Path(os.environ["CORTEX_LOGS_DIR"])
+
+        config = cls(
+            name=config_data.get("name", "cortex-v1"),
+            version=config_data.get("version", "1.0.0"),
+            environment=env_val,
+            debug=debug_val,
+            base_dir=base_dir,
+            config_dir=config_dir,
+            data_dir=data_dir,
+            logs_dir=logs_dir,
+            plugins_dir=plugins_dir,
+            enable_timeline=config_data.get("enable_timeline", True),
+            enable_episode_manager=config_data.get("enable_episode_manager", True),
+            enable_plugin_loading=config_data.get("enable_plugin_loading", True),
+            capability_sandboxing=config_data.get("capability_sandboxing", True),
+            default_sampling_interval=float(config_data.get("default_sampling_interval", 1.0)),
+            max_episode_duration=int(config_data.get("max_episode_duration", 3600)),
+        )
+
+        config.validate()
+        return config
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert configuration to dictionary."""
+        return {
+            "name": self.name,
+            "version": self.version,
+            "environment": self.environment,
+            "debug": self.debug,
+            "base_dir": str(self.base_dir),
+            "config_dir": str(self.config_dir),
+            "data_dir": str(self.data_dir),
+            "logs_dir": str(self.logs_dir),
+            "plugins_dir": str(self.plugins_dir),
+            "enable_timeline": self.enable_timeline,
+            "enable_episode_manager": self.enable_episode_manager,
+            "enable_plugin_loading": self.enable_plugin_loading,
+            "capability_sandboxing": self.capability_sandboxing,
+            "default_sampling_interval": self.default_sampling_interval,
+            "max_episode_duration": self.max_episode_duration,
+        }
+
+    def save(self, path: Path | None = None) -> None:
+        """Save configuration to TOML file."""
+        if path is None:
+            path = self.config_dir / "config.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        try:
+            import tomli_w
+            with open(path, "wb") as f:
+                tomli_w.dump(self.to_dict(), f)
+        except ImportError:
+            # Fallback simple TOML writer for basic types if tomli_w is not present
+            with open(path, "w", encoding="utf-8") as f:
+                for k, v in self.to_dict().items():
+                    if isinstance(v, bool):
+                        f.write(f"{k} = {str(v).lower()}\n")
+                    elif isinstance(v, (int, float)):
+                        f.write(f"{k} = {v}\n")
+                    else:
+                        f.write(f'{k} = "{v}"\n')
+
+
+def get_config() -> AppConfiguration:
+    """Global configuration accessor."""
+    return AppConfiguration.load()

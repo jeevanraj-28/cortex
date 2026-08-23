@@ -1,0 +1,367 @@
+# Cortex Phase 1 — Implementation Status
+
+Facts-only status record of all implemented components, verification test results, and live-Windows diagnostics.
+
+---
+
+## 1. Implemented Components & Real File Paths
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Immutable Snapshots** | IMPLEMENTED | `src/cortex_v1/core/snapshots.py` | `tests/test_snapshots.py` |
+| **Result Invariants** | IMPLEMENTED | `src/cortex_v1/core/contracts.py` | `tests/test_observation_result.py` |
+| **Capability Probe** | IMPLEMENTED | `src/cortex_v1/core/capability_probe.py` | `tests/test_capability_probe.py` |
+| **Clock & Random Primitives** | IMPLEMENTED | `src/cortex_v1/core/clock.py` | `tests/test_scheduler.py` |
+| **Scheduler & Health** | IMPLEMENTED | `src/cortex_v1/core/scheduler.py` | `tests/test_scheduler.py`, `tests/test_failure_isolation.py` |
+| **Adapter Taxonomy & Protocols** | IMPLEMENTED | `src/cortex_v1/core/adapters/` | `tests/test_adapters.py`, `tests/test_adapters_psutil.py` |
+| **Base Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/base.py` | `tests/test_observers_base.py`, `tests/test_lint_observers.py` |
+| **CPU Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/cpu.py` | `tests/test_cpu_observer.py` |
+| **Memory Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/memory.py` | `tests/test_all_observers.py` |
+| **Process Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/process.py` | `tests/test_all_observers.py` |
+| **Network Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/network.py` | `tests/test_all_observers.py` |
+| **Disk Observer** | IMPLEMENTED | `src/cortex_v1/core/observers/disk.py` | `tests/test_all_observers.py` |
+| **Bootstrap & DI Wiring** | IMPLEMENTED | `src/cortex_v1/core/bootstrap.py` | `tests/test_bootstrap.py` |
+| **Operator CLI (`doctor`, `status`)** | IMPLEMENTED | `src/cortex_v1/cli.py` | `tests/test_bootstrap.py` |
+| **Fabrication Guards** | IMPLEMENTED | `src/cortex_v1/core/snapshots.py` | `tests/test_fabrication_guards.py` |
+
+---
+
+## 2. Test Suite Execution & Coverage Evidence
+
+### Unit Test Suite
+Command: `pytest -q --cov=cortex_v1`
+```text
+........................................................................ [ 51%]
+.....................................................................    [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.13.14-final-0 _______________
+
+Name                                       Stmts   Miss  Cover
+--------------------------------------------------------------
+src\cortex_v1\__init__.py                     14      0   100%
+src\cortex_v1\cli.py                         157     48    69%
+src\cortex_v1\core\__init__.py                 0      0   100%
+src\cortex_v1\core\abstractions.py            27      7    74%
+src\cortex_v1\core\adapters\__init__.py      215     54    75%
+src\cortex_v1\core\adapters\errors.py          9      0   100%
+src\cortex_v1\core\bootstrap.py              130      8    94%
+src\cortex_v1\core\capability_probe.py       128     27    79%
+src\cortex_v1\core\clock.py                   86      8    91%
+src\cortex_v1\core\configuration.py           80     13    84%
+src\cortex_v1\core\contracts.py              148      2    99%
+src\cortex_v1\core\di.py                      63      7    89%
+src\cortex_v1\core\logging.py                 43      3    93%
+src\cortex_v1\core\observers\__init__.py       7      0   100%
+src\cortex_v1\core\observers\base.py          75      4    95%
+src\cortex_v1\core\observers\cpu.py           12      0   100%
+src\cortex_v1\core\observers\disk.py          12      0   100%
+src\cortex_v1\core\observers\memory.py        12      0   100%
+src\cortex_v1\core\observers\network.py       12      0   100%
+src\cortex_v1\core\observers\process.py       13      0   100%
+src\cortex_v1\core\plugins.py                138     38    72%
+src\cortex_v1\core\sandbox.py                 65      4    94%
+src\cortex_v1\core\scheduler.py              163     18    89%
+src\cortex_v1\core\snapshots.py              102      0   100%
+--------------------------------------------------------------
+TOTAL                                       1711    241    86%
+141 passed, 5 deselected in 13.54s
+```
+
+### Static Analysis
+- `ruff check .`:
+  ```text
+  All checks passed!
+  ```
+- `mypy src`:
+  ```text
+  Success: no issues found in 24 source files
+  ```
+
+### Integration Suite (Real psutil on Live Host)
+Command: `pytest -m integration -v`
+```text
+tests/test_adapters_psutil.py::test_psutil_cpu_reader_real_interaction PASSED [ 20%]
+tests/test_adapters_psutil.py::test_psutil_memory_reader_real_interaction PASSED [ 40%]
+tests/test_adapters_psutil.py::test_psutil_process_reader_real_interaction PASSED [ 60%]
+tests/test_adapters_psutil.py::test_psutil_network_reader_real_interaction PASSED [ 80%]
+tests/test_adapters_psutil.py::test_psutil_disk_reader_real_interaction PASSED [100%]
+5 passed, 135 deselected in 13.17s
+```
+
+---
+
+## 3. Live-Windows Validation
+
+Status: **verified**
+
+### Output Evidence: `cortex doctor`
+```text
+Cortex Doctor -- Capability & Environment Diagnostics
+
+Environment: production
+Adapter:     PsutilSystemAdapter
+
+Capability Statuses:
+  [SUPPORTED]    diagnostics.run
+    Mechanism:  in-memory
+    Privilege:  standard
+  [SUPPORTED]    events.emit
+    Mechanism:  in-memory
+    Privilege:  standard
+  [SUPPORTED]    events.read
+    Mechanism:  in-memory
+    Privilege:  standard
+  [SUPPORTED]    system.cpu.read
+    Mechanism:  psutil.cpu_percent
+    Privilege:  standard
+  [SUPPORTED]    system.disk.read
+    Mechanism:  psutil.disk_io_counters
+    Privilege:  standard
+  [SUPPORTED]    system.info.read
+    Mechanism:  platform.uname + clock
+    Privilege:  standard
+  [SUPPORTED]    system.memory.read
+    Mechanism:  psutil.virtual_memory
+    Privilege:  standard
+  [SUPPORTED]    system.network.read
+    Mechanism:  psutil.net_io_counters
+    Privilege:  standard
+  [SUPPORTED]    system.process.read
+    Mechanism:  psutil.process_iter
+    Privilege:  standard
+  [SUPPORTED]    timeline.read
+    Mechanism:  in-memory
+    Privilege:  standard
+
+Cortex system diagnostics verified successfully.
+```
+
+### Output Evidence: `cortex doctor --json`
+```json
+{
+  "environment": "production",
+  "adapter": "PsutilSystemAdapter",
+  "capabilities": {
+    "diagnostics.run": {
+      "status": "SUPPORTED",
+      "mechanism": "in-memory",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "events.emit": {
+      "status": "SUPPORTED",
+      "mechanism": "in-memory",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "events.read": {
+      "status": "SUPPORTED",
+      "mechanism": "in-memory",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.cpu.read": {
+      "status": "SUPPORTED",
+      "mechanism": "psutil.cpu_percent",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.disk.read": {
+      "status": "SUPPORTED",
+      "mechanism": "psutil.disk_io_counters",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.info.read": {
+      "status": "SUPPORTED",
+      "mechanism": "platform.uname + clock",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.memory.read": {
+      "status": "SUPPORTED",
+      "mechanism": "psutil.virtual_memory",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.network.read": {
+      "status": "SUPPORTED",
+      "mechanism": "psutil.net_io_counters",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "system.process.read": {
+      "status": "SUPPORTED",
+      "mechanism": "psutil.process_iter",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    },
+    "timeline.read": {
+      "status": "SUPPORTED",
+      "mechanism": "in-memory",
+      "requires_elevation": false,
+      "has_elevation": false,
+      "reason": null,
+      "is_supported": true,
+      "should_schedule": true
+    }
+  },
+  "status": "healthy"
+}
+```
+
+### Output Evidence: `cortex status`
+```text
+Cortex v1.0 System Status
+
+Environment:             production
+System Adapter:          PsutilSystemAdapter
+Capability Sandboxing:   Active
+Registered Observers:    5
+
+Observer States:
+  - cpu (v1.0.0) [Mechanism: unknown]:
+      Total Attempts:       0
+      Last Status:          never_run
+      Consecutive Failures: 0
+      Current Interval:     5.0s
+      Backing Off:          False
+      Overrun Skips:        0
+  - disk (v1.0.0) [Mechanism: unknown]:
+      Total Attempts:       0
+      Last Status:          never_run
+      Consecutive Failures: 0
+      Current Interval:     5.0s
+      Backing Off:          False
+      Overrun Skips:        0
+  - memory (v1.0.0) [Mechanism: unknown]:
+      Total Attempts:       0
+      Last Status:          never_run
+      Consecutive Failures: 0
+      Current Interval:     5.0s
+      Backing Off:          False
+      Overrun Skips:        0
+  - network (v1.0.0) [Mechanism: unknown]:
+      Total Attempts:       0
+      Last Status:          never_run
+      Consecutive Failures: 0
+      Current Interval:     5.0s
+      Backing Off:          False
+      Overrun Skips:        0
+  - process (v1.0.0) [Mechanism: unknown]:
+      Total Attempts:       0
+      Last Status:          never_run
+      Consecutive Failures: 0
+      Current Interval:     5.0s
+      Backing Off:          False
+      Overrun Skips:        0
+```
+
+### Output Evidence: `cortex status --json`
+```json
+{
+  "environment": "production",
+  "adapter": "PsutilSystemAdapter",
+  "is_running": false,
+  "registered_observers_count": 5,
+  "observers": {
+    "cpu": {
+      "name": "cpu",
+      "version": "1.0.0",
+      "mechanism": "unknown",
+      "consecutive_failures": 0,
+      "last_status": "never_run",
+      "last_error_code": "none",
+      "last_observed_utc": "unavailable (never observed)",
+      "current_interval_seconds": 5.0,
+      "is_backing_off": false,
+      "timeout_count": 0,
+      "skipped_overrun_count": 0,
+      "total_attempts": 0
+    },
+    "disk": {
+      "name": "disk",
+      "version": "1.0.0",
+      "mechanism": "unknown",
+      "consecutive_failures": 0,
+      "last_status": "never_run",
+      "last_error_code": "none",
+      "last_observed_utc": "unavailable (never observed)",
+      "current_interval_seconds": 5.0,
+      "is_backing_off": false,
+      "timeout_count": 0,
+      "skipped_overrun_count": 0,
+      "total_attempts": 0
+    },
+    "memory": {
+      "name": "memory",
+      "version": "1.0.0",
+      "mechanism": "unknown",
+      "consecutive_failures": 0,
+      "last_status": "never_run",
+      "last_error_code": "none",
+      "last_observed_utc": "unavailable (never observed)",
+      "current_interval_seconds": 5.0,
+      "is_backing_off": false,
+      "timeout_count": 0,
+      "skipped_overrun_count": 0,
+      "total_attempts": 0
+    },
+    "network": {
+      "name": "network",
+      "version": "1.0.0",
+      "mechanism": "unknown",
+      "consecutive_failures": 0,
+      "last_status": "never_run",
+      "last_error_code": "none",
+      "last_observed_utc": "unavailable (never observed)",
+      "current_interval_seconds": 5.0,
+      "is_backing_off": false,
+      "timeout_count": 0,
+      "skipped_overrun_count": 0,
+      "total_attempts": 0
+    },
+    "process": {
+      "name": "process",
+      "version": "1.0.0",
+      "mechanism": "unknown",
+      "consecutive_failures": 0,
+      "last_status": "never_run",
+      "last_error_code": "none",
+      "last_observed_utc": "unavailable (never observed)",
+      "current_interval_seconds": 5.0,
+      "is_backing_off": false,
+      "timeout_count": 0,
+      "skipped_overrun_count": 0,
+      "total_attempts": 0
+    }
+  }
+}
+```

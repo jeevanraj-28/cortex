@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+
+# Cortex runtime
+config/
+data/
+logs/
+plugins/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
