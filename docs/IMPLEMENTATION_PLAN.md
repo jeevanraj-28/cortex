@@ -162,13 +162,15 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/storage/engine.py`, `core/storage/writer.py`, `core/storage/readers.py`, `core/storage/checkpoint.py`.
   - Tests: `test_storage_engine.py`, `test_storage_writer.py`, `test_storage_readers.py`, `test_storage_checkpoint.py`, `test_storage_degraded.py`.
 
-### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[NEXT]`
-- **Scope**: Typed write repositories for all Cortex domain records; additive Phase 2 runner detection sink wiring.
+### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[COMPLETED]`
+- **Scope**: Typed write repositories for all Cortex domain records; atomic event and detection link persistence; persistence subscriber and additive Phase 2 runner detection sink wiring.
 - **Deliverables**:
   - `core/storage/repositories/`: `capabilities.py`, `observations.py`, `events.py`, `detections.py`, `health.py`.
-  - Tests: `test_repo_*.py`.
+  - `core/storage/persistence_subscriber.py`.
+  - `core/replay.py` (additive `detection_sink` on `ReplayEngine.run`).
+  - Tests: `test_repo_*.py`, `test_persistence_subscriber.py`, `test_runner_detection_sink.py`, `test_lint_no_sql_interpolation.py`.
 
-### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[PENDING]`
+### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[NEXT]`
 - **Scope**: Class-based retention pruning, raw-to-rollup observation compaction, minimum row floors, batch bounds, and non-cascade evidence reference guards.
 - **Deliverables**:
   - `core/storage/retention.py`, `core/storage/compaction.py`.

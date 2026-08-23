@@ -308,6 +308,35 @@ pytest -m integration -v  → 5 passed, 325 deselected in 10.92s
 pytest -m storage -v      → 27 passed in 1.41s
 ```
 
+### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Capability Repository** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/capabilities.py` | `tests/test_repo_capabilities.py` |
+| **Observation Repository** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/observations.py` | `tests/test_repo_observations.py` |
+| **Event Repository & Links** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/events.py` | `tests/test_repo_events.py` |
+| **Detection Repository & Evidence** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/detections.py` | `tests/test_repo_detections.py` |
+| **Health Metrics Repository** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/health.py` | `tests/test_repo_health.py` |
+| **Persistence Subscriber & Sink** | IMPLEMENTED | `src/cortex_v1/core/storage/persistence_subscriber.py` | `tests/test_persistence_subscriber.py` |
+| **Runner Detection Sink Hook** | IMPLEMENTED | `src/cortex_v1/core/replay.py` | `tests/test_runner_detection_sink.py` |
+| **AST SQL Interpolation Lint** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/` | `tests/test_lint_no_sql_interpolation.py` |
+
+#### Key facts
+- All repository methods build pure `WriteUnit`s with parameterized `Statement`s without executing SQL directly.
+- Events and their observation links are appended together in a single atomic `WriteUnit` (`INSERT ... ON CONFLICT(event_id) DO NOTHING`).
+- Detections and their evidence links are appended together in a single atomic `WriteUnit` (`INSERT ... ON CONFLICT(detection_id) DO NOTHING`).
+- Additive `detection_sink` parameter on `ReplayEngine.run` with isolated try/except execution ensuring no sink crash ever affects detection evaluation or suppression.
+- `PersistenceSubscriber` receives bus events and engine detections with zero I/O on the bus thread and transparent counter tracking.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 75 source files
+pytest -q --cov=cortex_v1 → 347 passed, 5 deselected in 29.67s, 88% coverage
+pytest -m integration -v  → 5 passed, 347 deselected in 13.45s
+pytest -m storage -v      → 39 passed in 4.36s
+```
+
 ---
 
 ## Phase 2 Milestone: COMPLETE (v0.2.0)

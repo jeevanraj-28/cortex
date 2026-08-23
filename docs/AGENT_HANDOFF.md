@@ -2,46 +2,57 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[COMPLETED]`
+- **Task**: P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Explicit WAL Checkpointing**:
-   - `src/cortex_v1/core/storage/checkpoint.py`: `CheckpointManager` executing throttled `PRAGMA wal_checkpoint(TRUNCATE)` based on byte size and minimum time interval.
-2. **Thread-Isolated Storage Writer**:
-   - `src/cortex_v1/core/storage/writer.py`: `StorageWriter` backed by bounded `queue.Queue`, batch transaction commits, transient lock retry backoff, and poison unit isolation.
-3. **Bounded Read-Only Pool & Thread Safety Guard**:
-   - `src/cortex_v1/core/storage/readers.py`: `ReadOnlyConnectionPool` managing bounded read-only `mode=ro` SQLite connections with timeout protection and `StorageThreadViolationError` guard against event loop execution.
-4. **Central Storage Engine & Degraded Spill Buffer**:
-   - `src/cortex_v1/core/storage/engine.py`: `StorageEngine` coordinating WAL pragmas, UNC path rejection, exclusive single-instance process locking (`cortex.lock`), degraded mode state machine, bounded drop-oldest spill buffer, and recovery FIFO replay.
+1. **Write Repositories (`core/storage/repositories/`)**:
+   - `capabilities.py`: `CapabilityRepository` builds `upsert_probe_results` WriteUnits.
+   - `observations.py`: `ObservationRepository` builds `record` WriteUnits with canonical json payloads for sampled/linked observations.
+   - `events.py`: `EventRepository` builds `append` WriteUnits combining event rows and observation link rows in single atomic transactions.
+   - `detections.py`: `DetectionRepository` builds `append` WriteUnits combining detection rows and evidence link rows in single atomic transactions.
+   - `health.py`: `HealthRepository` builds `record` WriteUnits strictly separating numeric (`metric_value`) and string (`metric_text`) values.
+2. **Persistence Subscriber & Detection Sink**:
+   - `src/cortex_v1/core/storage/persistence_subscriber.py`: `DetectionSink` Protocol and `PersistenceSubscriber` implementing event/detection storage submission and metric accounting.
+3. **Phase 2 Runner Detection Sink Hook**:
+   - `src/cortex_v1/core/replay.py`: Additive optional trailing parameter `detection_sink` on `ReplayEngine.run` with isolated try/except execution.
+4. **AST SQL Interpolation Lint**:
+   - `tests/test_lint_no_sql_interpolation.py`: AST static verification ensuring no repository method interpolates SQL strings.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/storage/checkpoint.py`
-- `src/cortex_v1/core/storage/writer.py`
-- `src/cortex_v1/core/storage/readers.py`
-- `src/cortex_v1/core/storage/engine.py`
-- `tests/test_storage_readers.py`
-- `tests/test_storage_checkpoint.py`
-- `tests/test_storage_writer.py`
-- `tests/test_storage_engine.py`
-- `tests/test_storage_degraded.py`
+- `src/cortex_v1/core/storage/repositories/__init__.py`
+- `src/cortex_v1/core/storage/repositories/capabilities.py`
+- `src/cortex_v1/core/storage/repositories/observations.py`
+- `src/cortex_v1/core/storage/repositories/events.py`
+- `src/cortex_v1/core/storage/repositories/detections.py`
+- `src/cortex_v1/core/storage/repositories/health.py`
+- `src/cortex_v1/core/storage/persistence_subscriber.py`
+- `tests/test_repo_capabilities.py`
+- `tests/test_repo_observations.py`
+- `tests/test_repo_events.py`
+- `tests/test_repo_detections.py`
+- `tests/test_repo_health.py`
+- `tests/test_persistence_subscriber.py`
+- `tests/test_runner_detection_sink.py`
+- `tests/test_lint_no_sql_interpolation.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/storage/__init__.py` — exported P3.2 symbols
-- `docs/IMPLEMENTATION_PLAN.md` — marked P3.2 `[COMPLETED]`, P3.3 `[NEXT]`
-- `docs/IMPLEMENTATION_STATUS.md` — added P3.2 verification summary
-- `docs/AGENT_HANDOFF.md` — this file
+- `src/cortex_v1/core/replay.py` (additive `detection_sink` on `ReplayEngine.run`)
+- `src/cortex_v1/core/storage/__init__.py` (exported P3.3 symbols)
+- `docs/IMPLEMENTATION_PLAN.md`
+- `docs/IMPLEMENTATION_STATUS.md`
+- `docs/AGENT_HANDOFF.md`
 
 ---
 
 ## GATE STATUS
-- ruff: PASS · mypy: PASS · unit: PASS (325 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (27 passed)
-- 68 source files clean. Total tests collected: 330 (325 unit/e2e/storage, 5 integration).
+- ruff: PASS · mypy: PASS · unit: PASS (347 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (39 passed)
+- 75 source files clean. Total tests collected: 352 (347 unit/e2e/storage, 5 integration).
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-P3.3 — Write repositories: capabilities, observations, events, detections, evidence links & runner wiring
+P3.4 — Retention, rollup & compaction with the evidence guard

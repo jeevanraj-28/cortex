@@ -33,8 +33,19 @@ from cortex_v1.core.storage.migrator import (
     MigrationFile,
     Migrator,
 )
+from cortex_v1.core.storage.persistence_subscriber import (
+    DetectionSink,
+    PersistenceSubscriber,
+)
 from cortex_v1.core.storage.readers import (
     ReadOnlyConnectionPool,
+)
+from cortex_v1.core.storage.repositories import (
+    CapabilityRepository,
+    DetectionRepository,
+    EventRepository,
+    HealthRepository,
+    ObservationRepository,
 )
 from cortex_v1.core.storage.timeformat import (
     UTC_TEXT_FORMAT,
@@ -82,4 +93,13 @@ __all__ = [
     "ReadOnlyConnectionPool",
     "CheckpointManager",
     "StorageEngine",
+    # repositories
+    "CapabilityRepository",
+    "ObservationRepository",
+    "EventRepository",
+    "DetectionRepository",
+    "HealthRepository",
+    # persistence subscriber
+    "DetectionSink",
+    "PersistenceSubscriber",
 ]

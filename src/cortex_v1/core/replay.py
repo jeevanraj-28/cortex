@@ -241,7 +241,12 @@ class ReplayEngine:
             suppressor=self._suppressor,
         )
 
-    def run(self, scenario: ReplayScenario) -> ReplayResult:
+    def run(
+        self,
+        scenario: ReplayScenario,
+        *,
+        detection_sink: Any | None = None,
+    ) -> ReplayResult:
         """Run scenario through promotion pipeline and detection engine deterministically."""
         all_events: list[Event[Any]] = []
         all_detections: list[Detection] = []
@@ -252,6 +257,12 @@ class ReplayEngine:
                 all_events.append(evt)
                 dets = self._engine.handle_event(evt)
                 all_detections.extend(dets)
+                if detection_sink is not None:
+                    for d in dets:
+                        try:
+                            detection_sink.handle_detection(d)
+                        except Exception:
+                            pass
 
         return ReplayResult(
             scenario_name=scenario.scenario_name,
