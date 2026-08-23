@@ -97,7 +97,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/events/metric_series.py`: Bounded ring buffer.
   - Tests: `test_pipeline.py`, `test_promoters_*.py`, `test_metric_series.py`, `test_scheduler_result_sink.py`.
 
-### P2.4 — Detection Contracts + Engine + Evidence Window `[NEXT]`
+### P2.4 — Detection Contracts + Engine + Evidence Window `[COMPLETED]`
 - **Scope**: Deterministic evaluation harness before any rule exists.
 - **Deliverables**:
   - `core/detection/contracts.py`: `Severity`, `Confidence`, `Detection`, `EvidenceRef`.
@@ -105,7 +105,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/detection/engine.py`: `DetectionEngine`.
   - Tests: `test_detection_contracts.py`, `test_detection_window.py`, `test_detection_engine.py`.
 
-### P2.5 — The Six Detectors `[PENDING]`
+### P2.5 — The Six Detectors `[NEXT]`
 - **Scope**: Transparent deterministic rules with evidence, ordinal confidence, stated limitations.
 - **Deliverables**:
   - `core/detection/rules/`: 6 rule modules + `__init__.py`.

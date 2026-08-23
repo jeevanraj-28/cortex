@@ -1,15 +1,33 @@
 """Cortex Phase 2 — Detection engine package.
 
-Contains detection contracts, event window, deterministic detection engine,
-detection rules, and alert-storm suppression.
-
-Package structure (populated in P2.4–P2.6):
-  contracts.py   — Severity, Confidence, EvidenceRef, Detection dataclasses
-  window.py      — EventWindow bounded by age and count
-  engine.py      — DetectionEngine running detectors in registered order
-  suppression.py — Alert-storm suppression preserving recurrence counts
-  rules/         — The six deterministic detection rules
+Contains detection contracts, event window, detector protocols, and detection engine.
 """
 from __future__ import annotations
 
-__all__: list[str] = []
+from cortex_v1.core.detection.contracts import (
+    Confidence,
+    Detection,
+    EvidenceKind,
+    EvidenceRef,
+    Severity,
+)
+from cortex_v1.core.detection.engine import (
+    DetectionEngine,
+    DetectionSuppressor,
+    Detector,
+)
+from cortex_v1.core.detection.window import (
+    EventWindow,
+)
+
+__all__ = [
+    "Severity",
+    "Confidence",
+    "EvidenceKind",
+    "EvidenceRef",
+    "Detection",
+    "Detector",
+    "DetectionSuppressor",
+    "DetectionEngine",
+    "EventWindow",
+]

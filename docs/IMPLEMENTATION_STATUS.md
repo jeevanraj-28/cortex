@@ -108,6 +108,29 @@ pytest -q --cov=cortex_v1 → 224 passed, 5 deselected in 17.02s, 87% coverage
 pytest -m integration -v  → 5 passed, 224 deselected in 13.03s
 ```
 
+### P2.4 — Detection Contracts + Engine + Evidence Window `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Detection Contracts** | IMPLEMENTED | `src/cortex_v1/core/detection/contracts.py` | `tests/test_detection_contracts.py` |
+| **EventWindow** | IMPLEMENTED | `src/cortex_v1/core/detection/window.py` | `tests/test_detection_window.py` |
+| **DetectionEngine** | IMPLEMENTED | `src/cortex_v1/core/detection/engine.py` | `tests/test_detection_engine.py` |
+| **Detection Package Exports** | UPDATED | `src/cortex_v1/core/detection/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- `Detection` envelope strictly validates 8 `__post_init__` invariants: non-empty evidence (>=1), non-empty limitations (>=1), monotonic window bounds, positive recurrence count, tz-aware UTC timestamps, and non-empty summary (<=200 chars).
+- `Confidence` is strictly ordinal (`NONE`, `LOW`, `MEDIUM`, `HIGH`), never a percentage.
+- `EventWindow`: bounded sliding window with dual eviction (max count and max age) with eviction telemetry; guaranteed insertion order.
+- `DetectionEngine`: evaluates registered detectors in exact sequence, isolates crashes into `detector_failures` counters without halting evaluation, and enforces the invariant that detections are never republished to the EventBus (feedback loop prevention).
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 44 source files
+pytest -q --cov=cortex_v1 → 240 passed, 5 deselected in 14.05s, 87% coverage
+pytest -m integration -v  → 5 passed, 240 deselected in 9.90s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths
