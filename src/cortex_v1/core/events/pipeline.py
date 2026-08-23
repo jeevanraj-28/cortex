@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from cortex_v1.core.selfmon.recursion_guard import RecursionGuard
 
 from cortex_v1.core.contracts import ObservationResult, ObservationStatus
 from cortex_v1.core.events.bus import EventBus
@@ -35,10 +38,13 @@ class EventPromotionPipeline:
         id_generator: IdGenerator,
         series_buffer: MetricSeriesBuffer | None = None,
         promoters: dict[str, SamplePromoter] | None = None,
+        recursion_guard: RecursionGuard | None = None,
     ) -> None:
         self._bus: EventBus = bus
         self._id_gen: IdGenerator = id_generator
         self._series: MetricSeriesBuffer = series_buffer or MetricSeriesBuffer()
+        self._recursion_guard: RecursionGuard | None = recursion_guard
+
 
         if promoters is not None:
             self._promoters: dict[str, SamplePromoter] = dict(promoters)
@@ -104,7 +110,19 @@ class EventPromotionPipeline:
         if promoter is None:
             return ()
 
-        return promoter.promote(result)
+        events = promoter.promote(result)
+        if self._recursion_guard is not None:
+            filtered: list[Event[Any]] = []
+            for evt in events:
+                actor_id = evt.actor.identity if evt.actor else None
+                if self._recursion_guard.is_self(actor_id):
+                    self._recursion_guard.record_suppression()
+                else:
+                    filtered.append(evt)
+            return tuple(filtered)
+
+        return events
+
 
     def reset_all(self) -> None:
         """Reset all promoter baselines."""

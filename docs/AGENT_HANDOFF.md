@@ -2,36 +2,47 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.9 — Deterministic Replay Harness Over Stored Evidence `[COMPLETED]`
+- **Task**: P3.10 — Self-Monitoring & Recursion Guard `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Replay Contracts (`core/timeline/replay_contracts.py`)**:
-   - `ReplayRequest`: bounded `from_utc`, `to_utc`, `detector_config_fingerprint`, `allow_schema_drift`.
-   - `ReplayResult`: replayed event count, produced detections & episodes, matched/unmatched/new detection ID sets, schema versions seen, drift notes, `RetentionCoverage`, and `output_fingerprint`.
-   - `SchemaDriftError`: raised on legacy/drifted event rows when `allow_schema_drift=False`.
+1. **Self-Metrics Adapter (`core/adapters/self_metrics.py`)**:
+   - `PsutilSelfMetricsReader` and `MockSelfMetricsReader`.
+   - Reads current process CPU, RSS, threads, and handles/open files with Windows permission fallbacks.
+   - Unavailable metrics return `None` + explicit note, never fabricated as `0`.
+   - Sole location in the codebase where self-metric psutil calls live.
 
-2. **StoredEvidenceReplayEngine (`core/timeline/replay.py`)**:
-   - Strictly read-only connection with `PRAGMA query_only = ON`.
-   - Complete isolation: zero calls to `psutil`, zero interactions with `EventBus`.
-   - Reconstructs typed events from SQLite storage chronologically.
-   - Evaluates detection rules and episode correlation/state transitions.
-   - Produces bit-for-bit identical `output_fingerprint` across multiple runs.
+2. **Selfmon Domain & Recursion Guard (`core/selfmon/`)**:
+   - `SelfIdentity`: `pid`, `create_time_epoch`, and formatted identity string `pid:{pid}@{create_time:.6f}`.
+   - `SelfMetricsSnapshot`: typed immutable snapshot including ADR-012 process metrics, storage state, and notes.
+   - `RecursionGuard`: evaluates `is_self(actor_identity)` using full identity string, protecting against PID-reuse false positives, and records exact suppression counts.
+   - `SelfMonCollector`: collects periodic snapshots with `min_interval` throttling, evaluates budget breaches as measured facts (never alerts), and produces `WriteUnit`s for `health_metrics`.
 
-3. **Exports (`core/timeline/__init__.py`)**:
-   - `ReplayRequest`, `ReplayResult`, `SchemaDriftError`, `StoredEvidenceReplayEngine`.
+3. **Pipeline Recursion Guard Hook (`core/events/pipeline.py`)**:
+   - Additive optional parameter `recursion_guard: RecursionGuard | None = None` in `EventPromotionPipeline`.
+   - Filters self-process events immediately before publication, incrementing the suppression counter.
+
+4. **AST Lint Isolation Test (`tests/test_lint_observers.py`)**:
+   - Verifies `psutil` is strictly forbidden across all core non-adapter subsystems.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/timeline/replay_contracts.py`
-- `src/cortex_v1/core/timeline/replay.py`
-- `tests/test_replay.py`
-- `tests/test_replay_schema_drift.py`
+- `src/cortex_v1/core/adapters/self_metrics.py`
+- `src/cortex_v1/core/selfmon/contracts.py`
+- `src/cortex_v1/core/selfmon/recursion_guard.py`
+- `src/cortex_v1/core/selfmon/collector.py`
+- `src/cortex_v1/core/selfmon/__init__.py`
+- `tests/test_self_metrics_adapter.py`
+- `tests/test_recursion_guard.py`
+- `tests/test_selfmon_collector.py`
+- `tests/test_pipeline_recursion_guard.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/timeline/__init__.py`
+- `src/cortex_v1/core/adapters/__init__.py`
+- `src/cortex_v1/core/events/pipeline.py`
+- `tests/test_lint_observers.py`
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -40,18 +51,24 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (90 source files)
-- unit & coverage: PASS (448 passed, 88% cov)
+- mypy: PASS (94 source files)
+- unit & coverage: PASS (464 passed, 88% cov)
 - integration: PASS (5 passed)
-- storage: PASS (81 passed)
+- storage: PASS (82 passed)
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-**P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats**
+**P3.11 — Wiring, Operator CLI, Golden Scenarios (T1–T8), Crash Recovery, Docs & Exit Gate**
 
-**FILES I MAY TOUCH (P3.10):**
+**FILES I MAY TOUCH (P3.11):**
+- `src/cortex_v1/core/bootstrap.py` [MODIFY]
 - `src/cortex_v1/cli.py` [MODIFY]
 - `tests/test_cli_phase3.py` [NEW]
+- `tests/test_crash_recovery.py` [NEW]
+- `tests/golden/phase3/**` [NEW]
+- `tests/test_golden_phase3.py` [NEW]
+- `docs/USER_GUIDE.md` [MODIFY]
+- `docs/ARCHITECTURE.md` [MODIFY]
 
-**SPEC:** §F.14 / §F.15 and P3.10 in master build prompt.
+**SPEC:** §F.15, §G, §H and P3.11 in master build prompt.

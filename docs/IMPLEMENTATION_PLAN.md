@@ -209,18 +209,20 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/timeline/replay_contracts.py`, `core/timeline/replay.py`.
   - Tests: `test_replay.py`, `test_replay_schema_drift.py`.
 
-### P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[NEXT]`
-- **Scope**: CLI subcommands `cortex timeline`, `cortex episodes`, `cortex db verify/stats/export`.
+### P3.10 — Self-Monitoring & Recursion Guard `[COMPLETED]`
+- **Scope**: Cortex self-metrics measurement against ADR-012 budget without generating events about itself, full-identity recursion guard, and psutil isolation.
 - **Deliverables**:
-  - `cli.py` (additive commands).
-  - Tests: `test_cli_phase3.py`.
+  - `core/adapters/self_metrics.py`, `core/selfmon/contracts.py`, `core/selfmon/recursion_guard.py`, `core/selfmon/collector.py`.
+  - Additive extensions in `core/adapters/__init__.py` and `core/events/pipeline.py`.
+  - Tests: `test_self_metrics_adapter.py`, `test_recursion_guard.py`, `test_selfmon_collector.py`, `test_pipeline_recursion_guard.py`.
 
-
-### P3.11 — Eight Golden Scenarios (T1–T8), Crash-Recovery Verification, Docs & Exit Gate `[PENDING]`
-- **Scope**: 8 end-to-end golden scenarios (T1–T8), power-cut crash recovery tests, updated user/architecture docs, and Phase 3 exit gate.
+### P3.11 — Wiring, Operator CLI, Golden Scenarios, Crash Recovery, Docs & Exit Gate `[NEXT]`
+- **Scope**: Bootstrap wiring, CLI subcommands (`cortex timeline`, `cortex episodes`, `cortex episode`, `cortex similar`, `cortex recurrence`, `cortex replay`, `cortex db`, `cortex self`), 8 golden scenarios (T1–T8), crash recovery tests, updated docs, and Phase 3 exit gate.
 - **Deliverables**:
-  - `tests/golden/phase3/` (8 fixtures), `tests/test_golden_phase3.py`.
+  - `core/bootstrap.py`, `cli.py`.
+  - `tests/golden/phase3/**`, `tests/test_golden_phase3.py`, `tests/test_cli_phase3.py`, `tests/test_crash_recovery.py`.
   - `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`.
+
 
 
 ---

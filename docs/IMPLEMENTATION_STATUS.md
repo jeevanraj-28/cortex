@@ -849,6 +849,35 @@ pytest -m integration -v  → 5 passed, 448 deselected in 10.23s
 pytest -m storage -v      → 81 passed, 372 deselected in 19.55s
 ```
 
+### P3.10 — Self-Monitoring & Recursion Guard `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Self-Metrics Adapter** | IMPLEMENTED | `src/cortex_v1/core/adapters/self_metrics.py` | `tests/test_self_metrics_adapter.py` |
+| **Selfmon Contracts** | IMPLEMENTED | `src/cortex_v1/core/selfmon/contracts.py` | `tests/test_selfmon_collector.py` |
+| **Recursion Guard** | IMPLEMENTED | `src/cortex_v1/core/selfmon/recursion_guard.py` | `tests/test_recursion_guard.py` |
+| **Selfmon Collector** | IMPLEMENTED | `src/cortex_v1/core/selfmon/collector.py` | `tests/test_selfmon_collector.py` |
+| **Pipeline Integration** | EXTENDED | `src/cortex_v1/core/events/pipeline.py` | `tests/test_pipeline_recursion_guard.py` |
+| **Adapters Export** | EXTENDED | `src/cortex_v1/core/adapters/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Cortex measures its own resource consumption (CPU, RSS, threads, handles/open files) against ADR-012 budget.
+- Self-metrics are written strictly to `health_metrics` table; NEVER published to `EventBus` and NEVER entered into `EventWindow`.
+- Recursion guard matches on full identity (`pid:{pid}@{create_time:.6f}`), preventing recursion while protecting reused PIDs from false suppression.
+- Suppressed self-events are explicitly counted (`suppressed_count()`), ensuring zero invisible drops.
+- ADR-012 budget breaches are reported as measured facts, not alerts, preventing alert feedback loops.
+- `psutil` is strictly isolated to adapter layer, enforced by AST lint.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 94 source files
+pytest -q --cov=cortex_v1 → 464 passed, 5 deselected in 37.87s (88% coverage)
+pytest -m integration -v  → 5 passed, 464 deselected in 9.80s
+pytest -m storage -v      → 82 passed, 387 deselected in 19.79s
+```
+
+
 
 
 
