@@ -191,35 +191,36 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/configuration.py` (`EpisodeConfig` additive).
   - Tests: `test_episode_engine.py`, `test_episode_merge.py`, `test_episode_summary.py`.
 
-### P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[NEXT]`
+### P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[COMPLETED]`
+- **Scope**: Persistence of episode transitions (opened, extended, merged, closed) in single atomic transactions with actor records and event/detection linkage; startup restart recovery force-closing orphaned open episodes as degraded.
+- **Deliverables**:
+  - `core/storage/repositories/episodes.py`, `core/episodes/recovery.py`.
+  - Tests: `test_repo_episodes.py`, `test_episode_recovery.py`.
+
+### P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[NEXT]`
 - **Scope**: Query engine over stored events/detections/episodes with total ordering, keyset pagination, and three-valued coverage resolution.
 - **Deliverables**:
   - `core/timeline/contracts.py`, `core/timeline/engine.py`.
   - Tests: `test_timeline_query.py`.
 
-### P3.8 — Deterministic Replay Harness Over Stored Evidence `[PENDING]`
+### P3.9 — Deterministic Replay Harness Over Stored Evidence `[PENDING]`
 - **Scope**: Replay execution over persisted observation history asserting bit-for-bit event and detection reproduction.
 - **Deliverables**:
   - `core/timeline/replay.py`.
   - Tests: `test_stored_evidence_replay.py`.
 
-### P3.9 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[PENDING]`
+### P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[PENDING]`
 - **Scope**: CLI subcommands `cortex timeline`, `cortex episodes`, `cortex db verify/stats/export`.
 - **Deliverables**:
   - `cli.py` (additive commands).
   - Tests: `test_cli_phase3.py`.
-
-### P3.10 — Self-Monitoring & Recursion Guard `[PENDING]`
-- **Scope**: Cortex self-process resource tracking, pipeline recursion guard, and self-event isolation.
-- **Deliverables**:
-  - `core/adapters/self_metrics.py`, `core/selfmon/guard.py`.
-  - Tests: `test_selfmon_guard.py`.
 
 ### P3.11 — Eight Golden Scenarios (T1–T8), Crash-Recovery Verification, Docs & Exit Gate `[PENDING]`
 - **Scope**: 8 end-to-end golden scenarios (T1–T8), power-cut crash recovery tests, updated user/architecture docs, and Phase 3 exit gate.
 - **Deliverables**:
   - `tests/golden/phase3/` (8 fixtures), `tests/test_golden_phase3.py`.
   - `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`.
+
 
 ---
 

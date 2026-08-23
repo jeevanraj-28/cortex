@@ -2,42 +2,37 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.6 — Episode Engine `[COMPLETED]`
+- **Task**: P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **EpisodeConfig (`core/configuration.py`)** — additive frozen dataclass with 6 fields (all defaulted per §F.11):
-   - `max_gap_seconds=120.0`, `max_duration_seconds=1800.0`, `terminal_grace_seconds=5.0`, `max_open_episodes=512`, `max_event_ids_per_episode=500`, `max_merge_depth=4`
-   - `__post_init__` validations for all bounds.
+1. **EpisodeRepository (`core/storage/repositories/episodes.py`)**:
+   - `apply(change, now_utc)` writes or updates `episodes` table row, `episode_actors` rows, and updates `events.episode_id` / `detections.episode_id` within a single atomic `WriteUnit` transaction.
+   - `build_restart_close_unit(...)` creates WriteUnit for restart recovery force-closures.
+   - Merged episode rows are updated with `state='merged'`, `close_reason='merged'`, and `merged_into_episode_id`. Merged records are never deleted (audit trail preserved).
+   - Parametrized SQL queries as module-level constants with `?` placeholders.
 
-2. **EpisodeEngine (`core/episodes/engine.py`)** — in-memory episode grouping with:
-   - **Open / Extend**: first event opens, events within `max_gap_seconds` extend.
-   - **Gap close**: event arriving after `max_gap_seconds` of silence closes the old episode (QUIESCENCE) and opens a new one.
-   - **Max-duration split**: `MAX_DURATION` close + successor opened with `continues_from_episode_id` set.
-   - **Actor-terminal grace**: PROCESS_EXITED starts a `terminal_grace_seconds` timer; ACTOR_TERMINAL fires on `tick()`.
-   - **Capacity eviction**: when `len(_open) >= max_open_episodes`, oldest by `(last_activity_at_utc, episode_id)` is CAPACITY-closed with `Completeness.DEGRADED` and the change is returned in `ingest()`.
-   - **Merge anti-rule**: ONLY shared `actor_identities` set overlap triggers merge eligibility. Time overlap alone never merges.
-   - **PID-reuse protection**: actor identity always `pid:{pid}@{create_time:.6f}`.
-   - **Deterministic total ordering**: all sorts end in `episode_id` (UUID string).
-   - **Counters**: `episodes_opened`, `episodes_closed_by_quiescence`, `episodes_closed_by_max_duration`, `episodes_closed_by_actor_terminal`, `episodes_closed_by_capacity`, `episodes_merged`, `merge_depth_exceeded`.
+2. **close_orphaned_open_episodes (`core/episodes/recovery.py`)**:
+   - At startup, queries SQLite DB for all episodes with `state='open'`.
+   - Transitions each to `state='closed'`, `close_reason='process_restart'`, `completeness='degraded'`, and appends `"in-memory correlation state was lost at process restart"` to `missing_evidence_json`.
+   - Idempotent across multiple invocation / restart loops.
 
-3. **generate_summary (`core/episodes/summary.py`)** — pure template, zero causal vocabulary, always ≤ 200 chars, deterministic.
-
-4. **episodes/__init__.py** — updated to export all P3.5 + P3.6 symbols.
+3. **Exports**:
+   - `EpisodeRepository` exported from `core/storage/repositories/__init__.py`.
+   - `close_orphaned_open_episodes` exported from `core/episodes/__init__.py`.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/episodes/engine.py`
-- `src/cortex_v1/core/episodes/summary.py`
-- `tests/test_episode_engine.py`
-- `tests/test_episode_merge.py`
-- `tests/test_episode_summary.py`
+- `src/cortex_v1/core/storage/repositories/episodes.py`
+- `src/cortex_v1/core/episodes/recovery.py`
+- `tests/test_repo_episodes.py`
+- `tests/test_episode_recovery.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/configuration.py` (additive `EpisodeConfig`)
-- `src/cortex_v1/core/episodes/__init__.py` (new exports)
+- `src/cortex_v1/core/storage/repositories/__init__.py` (exported `EpisodeRepository`)
+- `src/cortex_v1/core/episodes/__init__.py` (exported `close_orphaned_open_episodes`)
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -45,17 +40,21 @@
 ---
 
 ## GATE STATUS
-- ruff: PASS · mypy: PASS (82 source files) · unit: PASS (409 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (50 passed)
+- ruff: PASS
+- mypy: PASS (84 source files)
+- unit & coverage: PASS (422 passed, 89% cov)
+- integration: PASS (5 passed)
+- storage: PASS (61 passed)
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery
+**P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution**
 
-**FILES I MAY TOUCH (P3.7):**
-- `src/cortex_v1/core/storage/repositories/episodes.py` [NEW]
-- `src/cortex_v1/core/episodes/recovery.py` [NEW]
-- `tests/test_repo_episodes.py` [NEW]
-- `tests/test_episode_recovery.py` [NEW]
+**FILES I MAY TOUCH (P3.8):**
+- `src/cortex_v1/core/timeline/contracts.py` [NEW]
+- `src/cortex_v1/core/timeline/engine.py` [NEW]
+- `src/cortex_v1/core/timeline/__init__.py` [MODIFY]
+- `tests/test_timeline_query.py` [NEW]
 
-**SPEC:** §F.7.6 and §F.11.6.
+**SPEC:** §F.12 in master prompt.

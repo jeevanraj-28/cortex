@@ -774,5 +774,29 @@ pytest -m integration -v  → 5 passed, 409 deselected in 12.57s
 pytest -m storage -v      → 50 passed, 364 deselected in 15.44s
 ```
 
+### P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **EpisodeRepository** | IMPLEMENTED | `src/cortex_v1/core/storage/repositories/episodes.py` | `tests/test_repo_episodes.py` |
+| **close_orphaned_open_episodes** | IMPLEMENTED | `src/cortex_v1/core/episodes/recovery.py` | `tests/test_episode_recovery.py` |
+| **Storage & Episodes Exports** | UPDATED | `src/cortex_v1/core/storage/repositories/__init__.py`, `src/cortex_v1/core/episodes/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- `EpisodeRepository.apply(change, now_utc)` writes `episodes` row, `episode_actors` rows, and updates `events.episode_id` / `detections.episode_id` in a single atomic `WriteUnit` transaction.
+- Merged episode rows are updated with `state='merged'`, `merged_into_episode_id`, and `close_reason='merged'`. They are never deleted.
+- Startup restart recovery (`close_orphaned_open_episodes`) closes every orphan `OPEN` episode from previous runs with `reason=PROCESS_RESTART`, `completeness=DEGRADED`, and notes lost in-memory correlation state. Idempotent on restart loops.
+- `ORDER BY opened_at_utc ASC, episode_id ASC` ensures total and deterministic query ordering.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 84 source files
+pytest -q --cov=cortex_v1 → 422 passed, 5 deselected in 38.15s (89% coverage)
+pytest -m integration -v  → 5 passed, 422 deselected in 11.79s
+pytest -m storage -v      → 61 passed, 366 deselected in 17.41s
+```
+
+
 
 

@@ -17,6 +17,7 @@ from cortex_v1.core.episodes.engine import (
     EpisodeChangeKind,
     EpisodeEngine,
 )
+from cortex_v1.core.episodes.recovery import close_orphaned_open_episodes
 from cortex_v1.core.episodes.summary import generate_summary
 
 __all__ = [
@@ -30,5 +31,7 @@ __all__ = [
     "EpisodeChangeKind",
     "EpisodeChange",
     "EpisodeEngine",
+    "close_orphaned_open_episodes",
     "generate_summary",
 ]
+
