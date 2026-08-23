@@ -156,13 +156,13 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/configuration.py` (additive `StorageConfig`).
   - Tests: `test_storage_timeformat.py`, `test_storage_schema.py`, `test_storage_migrator.py`.
 
-### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[NEXT]`
-- **Scope**: Thread-isolated single writer with bounded queue, thread-bound read connection pool, runtime thread-affinity guard, WAL pragmas, and degraded mode spill buffer.
+### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[COMPLETED]`
+- **Scope**: Thread-isolated single writer with bounded queue, thread-bound read connection pool, runtime thread-affinity guard, WAL pragmas, explicit bounded checkpoints, and degraded mode spill buffer.
 - **Deliverables**:
-  - `core/storage/engine.py`, `core/storage/pool.py`, `core/storage/degraded.py`.
-  - Tests: `test_storage_engine.py`, `test_storage_pool.py`, `test_storage_degraded.py`.
+  - `core/storage/engine.py`, `core/storage/writer.py`, `core/storage/readers.py`, `core/storage/checkpoint.py`.
+  - Tests: `test_storage_engine.py`, `test_storage_writer.py`, `test_storage_readers.py`, `test_storage_checkpoint.py`, `test_storage_degraded.py`.
 
-### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[PENDING]`
+### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[NEXT]`
 - **Scope**: Typed write repositories for all Cortex domain records; additive Phase 2 runner detection sink wiring.
 - **Deliverables**:
   - `core/storage/repositories/`: `capabilities.py`, `observations.py`, `events.py`, `detections.py`, `health.py`.

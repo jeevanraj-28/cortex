@@ -284,6 +284,30 @@ pytest -m integration -v  → 5 passed, 302 deselected in 10.75s
 pytest -m storage -v      → 8 passed in 0.74s
 ```
 
+### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Explicit WAL Checkpoint Manager** | IMPLEMENTED | `src/cortex_v1/core/storage/checkpoint.py` | `tests/test_storage_checkpoint.py` |
+| **Thread-Isolated Storage Writer** | IMPLEMENTED | `src/cortex_v1/core/storage/writer.py` | `tests/test_storage_writer.py` |
+| **Bounded Read-Only Pool & Thread Guard** | IMPLEMENTED | `src/cortex_v1/core/storage/readers.py` | `tests/test_storage_readers.py` |
+| **Central Storage Engine & Degraded Spill** | IMPLEMENTED | `src/cortex_v1/core/storage/engine.py` | `tests/test_storage_engine.py`, `tests/test_storage_degraded.py` |
+
+#### Key facts
+- `StorageEngine` manages strict single-writer concurrency with bounded work queue, WAL pragmas, exclusive process locking (`cortex.lock`), and UNC path guards.
+- `ReadOnlyConnectionPool` provides thread-safe bounded read-only connection pooling with timeout protection and runtime `StorageThreadViolationError` guard against event loop execution.
+- `StorageWriter` batches statements into single transactions with transient lock exponential retry/jitter, individual unit isolation for poison units, and throttled explicit WAL checkpoints.
+- Degraded mode state machine (`HEALTHY -> DEGRADED -> RECOVERING -> HEALTHY`) with bounded drop-oldest spill buffer and FIFO replay on recovery.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 68 source files
+pytest -q --cov=cortex_v1 → 325 passed, 5 deselected in 21.86s, 88% coverage
+pytest -m integration -v  → 5 passed, 325 deselected in 10.92s
+pytest -m storage -v      → 27 passed in 1.41s
+```
+
 ---
 
 ## Phase 2 Milestone: COMPLETE (v0.2.0)

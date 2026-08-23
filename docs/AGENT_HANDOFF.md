@@ -2,51 +2,46 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.1 — Storage Contracts, Time Format, Schema v1, Migration Runner `[COMPLETED]`
+- **Task**: P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Fixed-Width UTC Microsecond Time Encoding**:
-   - `src/cortex_v1/core/storage/timeformat.py`: `format_utc` and `parse_utc` enforcing 27-character fixed-width string `YYYY-MM-DDTHH:MM:SS.ffffffZ` where lexicographic sorting equals chronological sorting.
-2. **Storage Contracts & Reference Models**:
-   - `src/cortex_v1/core/storage/contracts.py`: `StorageState`, `RetentionClass`, `ResolutionReason`, `ResolvedReference`, and `MigrationRecord`.
-3. **Storage Exception Hierarchy**:
-   - `src/cortex_v1/core/storage/errors.py`: `StorageError`, `MigrationChecksumError`, `SchemaTooNewError`, `MigrationContiguityError`, `UnsupportedDatabasePathError`, `AlreadyRunningError`, `StorageBusyError`, `StorageThreadViolationError`, `StorageDegradedError`.
-4. **Schema v1 Initial DDL**:
-   - `src/cortex_v1/core/storage/migrations/0001_initial.sql`: Complete DDL for 10 tables (`schema_migrations`, `capabilities`, `observations`, `episodes`, `episode_actors`, `events`, `event_observation_links`, `detections`, `evidence_links`, `health_metrics`) and 17 indexes.
-5. **Schema Migrator**:
-   - `src/cortex_v1/core/storage/migrator.py`: `Migrator` discovering contiguous `NNNN_*.sql` files, calculating SHA-256 checksums, executing transactional migrations inside `BEGIN IMMEDIATE`, and asserting schema version compatibility.
-6. **Additive Storage Configuration**:
-   - `src/cortex_v1/core/configuration.py`: Added `StorageConfig` dataclass and default field on `AppConfiguration`.
+1. **Explicit WAL Checkpointing**:
+   - `src/cortex_v1/core/storage/checkpoint.py`: `CheckpointManager` executing throttled `PRAGMA wal_checkpoint(TRUNCATE)` based on byte size and minimum time interval.
+2. **Thread-Isolated Storage Writer**:
+   - `src/cortex_v1/core/storage/writer.py`: `StorageWriter` backed by bounded `queue.Queue`, batch transaction commits, transient lock retry backoff, and poison unit isolation.
+3. **Bounded Read-Only Pool & Thread Safety Guard**:
+   - `src/cortex_v1/core/storage/readers.py`: `ReadOnlyConnectionPool` managing bounded read-only `mode=ro` SQLite connections with timeout protection and `StorageThreadViolationError` guard against event loop execution.
+4. **Central Storage Engine & Degraded Spill Buffer**:
+   - `src/cortex_v1/core/storage/engine.py`: `StorageEngine` coordinating WAL pragmas, UNC path rejection, exclusive single-instance process locking (`cortex.lock`), degraded mode state machine, bounded drop-oldest spill buffer, and recovery FIFO replay.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/storage/timeformat.py`
-- `src/cortex_v1/core/storage/contracts.py`
-- `src/cortex_v1/core/storage/errors.py`
-- `src/cortex_v1/core/storage/migrations/__init__.py`
-- `src/cortex_v1/core/storage/migrations/0001_initial.sql`
-- `src/cortex_v1/core/storage/migrator.py`
-- `tests/test_storage_timeformat.py`
-- `tests/test_storage_schema.py`
-- `tests/test_storage_migrator.py`
+- `src/cortex_v1/core/storage/checkpoint.py`
+- `src/cortex_v1/core/storage/writer.py`
+- `src/cortex_v1/core/storage/readers.py`
+- `src/cortex_v1/core/storage/engine.py`
+- `tests/test_storage_readers.py`
+- `tests/test_storage_checkpoint.py`
+- `tests/test_storage_writer.py`
+- `tests/test_storage_engine.py`
+- `tests/test_storage_degraded.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/storage/__init__.py` — public symbol exports
-- `src/cortex_v1/core/configuration.py` — additive `StorageConfig`
-- `docs/IMPLEMENTATION_PLAN.md` — marked P3.1 `[COMPLETED]`, P3.2 `[NEXT]`
-- `docs/IMPLEMENTATION_STATUS.md` — added P3.1 verification summary
+- `src/cortex_v1/core/storage/__init__.py` — exported P3.2 symbols
+- `docs/IMPLEMENTATION_PLAN.md` — marked P3.2 `[COMPLETED]`, P3.3 `[NEXT]`
+- `docs/IMPLEMENTATION_STATUS.md` — added P3.2 verification summary
 - `docs/AGENT_HANDOFF.md` — this file
 
 ---
 
 ## GATE STATUS
-- ruff: PASS · mypy: PASS · unit: PASS (302 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (8 passed)
-- 64 source files clean. Total tests collected: 307 (302 unit/e2e/storage, 5 integration).
+- ruff: PASS · mypy: PASS · unit: PASS (325 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (27 passed)
+- 68 source files clean. Total tests collected: 330 (325 unit/e2e/storage, 5 integration).
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-P3.2 — Storage engine: pragmas, writer thread, read-only pool, degraded mode & spill buffer
+P3.3 — Write repositories: capabilities, observations, events, detections, evidence links & runner wiring

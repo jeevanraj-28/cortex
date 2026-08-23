@@ -1,12 +1,18 @@
 """Cortex Phase 3 — Storage and persistence package."""
 from __future__ import annotations
 
+from cortex_v1.core.storage.checkpoint import (
+    CheckpointManager,
+)
 from cortex_v1.core.storage.contracts import (
     MigrationRecord,
     ResolutionReason,
     ResolvedReference,
     RetentionClass,
     StorageState,
+)
+from cortex_v1.core.storage.engine import (
+    StorageEngine,
 )
 from cortex_v1.core.storage.errors import (
     AlreadyRunningError,
@@ -27,10 +33,19 @@ from cortex_v1.core.storage.migrator import (
     MigrationFile,
     Migrator,
 )
+from cortex_v1.core.storage.readers import (
+    ReadOnlyConnectionPool,
+)
 from cortex_v1.core.storage.timeformat import (
     UTC_TEXT_FORMAT,
     format_utc,
     parse_utc,
+)
+from cortex_v1.core.storage.writer import (
+    Statement,
+    StorageWriter,
+    SubmitOutcome,
+    WriteUnit,
 )
 
 __all__ = [
@@ -59,4 +74,12 @@ __all__ = [
     "get_migrations_dir",
     "MigrationFile",
     "Migrator",
+    # engine, writer, readers, checkpoint
+    "Statement",
+    "WriteUnit",
+    "SubmitOutcome",
+    "StorageWriter",
+    "ReadOnlyConnectionPool",
+    "CheckpointManager",
+    "StorageEngine",
 ]
