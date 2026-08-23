@@ -1,0 +1,94 @@
+{
+  "scenario_name": "flapping",
+  "description": "6 CPU threshold crossings in 20 seconds triggering flapping.v1",
+  "observations": [
+    {
+      "observation_id": "obs-cpu-1",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 1,
+      "observed_at_utc": "2026-08-23T12:00:00+00:00",
+      "monotonic_ts": 1000.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-cpu-2",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 2,
+      "observed_at_utc": "2026-08-23T12:00:01+00:00",
+      "monotonic_ts": 1001.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-cpu-3",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 3,
+      "observed_at_utc": "2026-08-23T12:00:05+00:00",
+      "monotonic_ts": 1005.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 50.0, "core_count": 4, "per_core_percent": [50.0, 50.0, 50.0, 50.0]}
+    },
+    {
+      "observation_id": "obs-cpu-4",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 4,
+      "observed_at_utc": "2026-08-23T12:00:06+00:00",
+      "monotonic_ts": 1006.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 50.0, "core_count": 4, "per_core_percent": [50.0, 50.0, 50.0, 50.0]}
+    },
+    {
+      "observation_id": "obs-cpu-5",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 5,
+      "observed_at_utc": "2026-08-23T12:00:10+00:00",
+      "monotonic_ts": 1010.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-cpu-6",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 6,
+      "observed_at_utc": "2026-08-23T12:00:11+00:00",
+      "monotonic_ts": 1011.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-cpu-7",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 7,
+      "observed_at_utc": "2026-08-23T12:00:15+00:00",
+      "monotonic_ts": 1015.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 50.0, "core_count": 4, "per_core_percent": [50.0, 50.0, 50.0, 50.0]}
+    },
+    {
+      "observation_id": "obs-cpu-8",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 8,
+      "observed_at_utc": "2026-08-23T12:00:16+00:00",
+      "monotonic_ts": 1016.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 50.0, "core_count": 4, "per_core_percent": [50.0, 50.0, 50.0, 50.0]}
+    }
+  ]
+}

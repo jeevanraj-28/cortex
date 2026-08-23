@@ -203,6 +203,38 @@ pytest -q --cov=cortex_v1 → 266 passed, 5 deselected in 14.73s, 88% coverage
 pytest -m integration -v  → 5 passed, 266 deselected in 9.41s
 ```
 
+### P2.8 — Wiring, Operator CLI, Golden Replay Scenarios, Docs `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Event & Detection Ring Buffers** | IMPLEMENTED | `src/cortex_v1/core/events/buffers.py` | `tests/test_buffers.py` |
+| **Deterministic Replay Engine** | IMPLEMENTED | `src/cortex_v1/core/replay.py` | `tests/test_golden_replay.py` |
+| **Golden Scenario Fixtures** | IMPLEMENTED | `tests/golden/*.json` (6 scenarios) | `tests/test_golden_replay.py` |
+| **Phase 2 Subsystem Wiring** | IMPLEMENTED | `src/cortex_v1/core/bootstrap.py` | `tests/test_cli_phase2.py` |
+| **Phase 2 Operator CLI** | IMPLEMENTED | `src/cortex_v1/cli.py` (`events`, `detect`, `replay`) | `tests/test_cli_phase2.py` |
+| **Documentation** | IMPLEMENTED | `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md` | - |
+
+#### Key facts
+- Bounded ring buffers (`EventRingBuffer` capacity 1000, `DetectionRingBuffer` capacity 500) supporting filtered queries by lane, event type, severity, and rule.
+- Full end-to-end integration: `ObservationScheduler` promotes through `EventPromotionPipeline`, publishes to two-lane `EventBus`, and evaluates against `DetectionEngine` with crash isolation and `AlertStormSuppressor`.
+- 6 golden scenarios (`rapid_spawn`, `short_lived`, `cpu_spike`, `conn_surge`, `flapping`, `pressure_comb`) verified for bit-for-bit replay determinism across repeated executions.
+- Complete CLI commands: `cortex events tail/stats`, `cortex detect tail/stats`, and `cortex replay <scenario_path>`.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 55 source files
+pytest -q --cov=cortex_v1 → 280 passed, 5 deselected in 16.00s, 88% coverage
+pytest -m integration -v  → 5 passed, 280 deselected in 11.38s
+```
+
+---
+
+## Phase 2 Milestone: COMPLETE (v0.2.0)
+All Phase 2 tasks (P2.0–P2.8) are complete, passing all unit, integration, and lint gates with 88% test coverage across 55 source files.
+
+---
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths

@@ -9,6 +9,9 @@ import click
 
 from cortex_v1.core.bootstrap import create_app
 from cortex_v1.core.contracts import CapabilityStatus
+from cortex_v1.core.detection.contracts import Severity
+from cortex_v1.core.events.envelope import EventLane
+from cortex_v1.core.events.serialization import canonical_json
 from cortex_v1.core.plugins import UnauthorizedPluginError
 
 
@@ -232,6 +235,164 @@ def config_export(ctx: click.Context, fmt: str, out_path: str | None) -> None:
             json.dump(app.config.to_dict(), f, indent=2)
 
     click.echo(f"Configuration exported to '{target_path}'.")
+
+
+@cli.group("events")
+def events_group() -> None:
+    """Event bus stream inspection and telemetry."""
+
+
+@events_group.command("tail")
+@click.option("--count", "-n", type=int, default=20, help="Number of recent events to display.")
+@click.option("--lane", type=click.Choice(["critical", "metric"]), default=None, help="Filter by event lane.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output events in JSON format.")
+@click.pass_context
+def events_tail(ctx: click.Context, count: int, lane: str | None, as_json: bool) -> None:
+    """Display recent events from the in-memory event ring buffer."""
+    app = ctx.obj["app"]
+    lane_enum = EventLane(lane) if lane else None
+    events = app.event_buffer.recent(limit=count, lane=lane_enum)
+
+    if as_json:
+        payload = [json.loads(canonical_json(e)) for e in events]
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    click.echo(f"Recent Events (tail {len(events)}):\n")
+    for e in events:
+        actor_name = e.actor.display_name if e.actor else "system"
+        click.echo(f"  [{e.occurred_at_utc.isoformat()}] {e.event_type.value:<25} ({e.lane.value}) by {actor_name}")
+
+
+@events_group.command("stats")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output statistics in JSON format.")
+@click.pass_context
+def events_stats(ctx: click.Context, as_json: bool) -> None:
+    """Display event bus and ring buffer telemetry."""
+    app = ctx.obj["app"]
+    bus_stats = app.event_bus.stats()
+    buf_stats = app.event_buffer.stats()
+
+    stats_data: dict[str, Any] = {
+        "events_published": {
+            EventLane.CRITICAL.value: bus_stats.events_published.get(EventLane.CRITICAL, 0),
+            EventLane.METRIC.value: bus_stats.events_published.get(EventLane.METRIC, 0),
+        },
+        "events_delivered": sum(bus_stats.events_delivered.values()),
+        "events_coalesced": sum(bus_stats.events_coalesced.values()),
+        "events_dropped": sum(bus_stats.events_dropped.values()),
+        "quarantined_subscribers": list(bus_stats.quarantined_subscribers),
+        "backpressure_waits": bus_stats.backpressure_waits,
+        "backpressure_timeouts": bus_stats.backpressure_timeouts,
+        "buffer": buf_stats,
+    }
+
+    if as_json:
+        click.echo(json.dumps(stats_data, indent=2))
+        return
+
+    click.echo("Event Backbone Statistics\n")
+    click.echo(f"Critical Published: {stats_data['events_published']['critical']}")
+    click.echo(f"Metric Published:   {stats_data['events_published']['metric']}")
+    click.echo(f"Coalesced Events:   {stats_data['events_coalesced']}")
+    click.echo(f"Dropped Events:     {stats_data['events_dropped']}")
+    click.echo(f"Buffer Appended:    {buf_stats['total_appended']} (current: {buf_stats['current_size']})")
+
+
+@cli.group("detect")
+def detect_group() -> None:
+    """Detection engine inspection and alert telemetry."""
+
+
+@detect_group.command("tail")
+@click.option("--count", "-n", type=int, default=10, help="Number of recent detections to display.")
+@click.option("--severity", type=click.Choice(["info", "low", "medium", "high"]), default=None, help="Filter by severity.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output detections in JSON format.")
+@click.pass_context
+def detect_tail(ctx: click.Context, count: int, severity: str | None, as_json: bool) -> None:
+    """Display recent detections from the in-memory detection ring buffer."""
+    app = ctx.obj["app"]
+    sev_enum = Severity(severity) if severity else None
+    detections = app.detection_buffer.recent(limit=count, severity=sev_enum)
+
+    if as_json:
+        payload = [
+            {
+                "detection_id": d.detection_id,
+                "rule_id": d.rule_id,
+                "scope_key": d.scope_key,
+                "severity": d.severity.value,
+                "confidence": d.confidence.value,
+                "detected_at_utc": d.detected_at_utc.isoformat(),
+                "summary": d.summary,
+                "recurrence_count": d.recurrence_count,
+                "evidence_count": len(d.evidence),
+            }
+            for d in detections
+        ]
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    click.echo(f"Recent Detections (tail {len(detections)}):\n")
+    for d in detections:
+        click.echo(f"  [{d.detected_at_utc.isoformat()}] [{d.severity.value.upper():<6}] ({d.confidence.value}) {d.rule_id}: {d.summary}")
+
+
+@detect_group.command("stats")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output statistics in JSON format.")
+@click.pass_context
+def detect_stats(ctx: click.Context, as_json: bool) -> None:
+    """Display detection engine and suppressor telemetry."""
+    app = ctx.obj["app"]
+    engine_stats = app.detection_engine.stats()
+    supp_stats = app.suppressor.stats()
+    buf_stats = app.detection_buffer.stats()
+
+    stats_data: dict[str, Any] = {
+        "engine": engine_stats,
+        "suppressor": supp_stats,
+        "buffer": buf_stats,
+    }
+
+    if as_json:
+        click.echo(json.dumps(stats_data, indent=2))
+        return
+
+    click.echo("Detection Engine Statistics\n")
+    click.echo(f"Total Detectors:    {engine_stats['total_detectors']}")
+    click.echo(f"Total Emitted:      {engine_stats['total_detections_emitted']}")
+    click.echo(f"Suppressed Alerts:  {supp_stats['total_suppressed']}")
+    click.echo(f"Flushed Alerts:     {supp_stats['total_flushed']}")
+    click.echo(f"Active Scopes:      {supp_stats['active_scopes']}")
+
+
+@cli.command("replay")
+@click.argument("scenario_path", type=click.Path(exists=True))
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output results in JSON format.")
+def replay_cmd(scenario_path: str, as_json: bool) -> None:
+    """Replay a recorded observation scenario deterministically."""
+    from cortex_v1.core.replay import ReplayEngine, load_scenario
+
+    scenario = load_scenario(scenario_path)
+    engine = ReplayEngine()
+    result = engine.run(scenario)
+
+    if as_json:
+        click.echo(result.canonical_output())
+        return
+
+    click.echo(f"Replay Scenario: {scenario.scenario_name}\n")
+    click.echo(f"Description:     {scenario.description}")
+    click.echo(f"Observations:    {len(scenario.observations)}")
+    click.echo(f"Events Emitted:  {len(result.events)}")
+    click.echo(f"Detections:      {len(result.detections)}\n")
+
+    if result.detections:
+        click.echo("Triggered Detections:")
+        for d in result.detections:
+            click.echo(f"  [{d.severity.value.upper():<6}] ({d.confidence.value}) {d.rule_id}: {d.summary}")
+    else:
+        click.echo("No detections triggered.")
 
 
 def main() -> None:

@@ -1,0 +1,51 @@
+{
+  "scenario_name": "pressure_comb",
+  "description": "Concurrent CPU excursion and high Memory pressure triggering pressure_comb.v1",
+  "observations": [
+    {
+      "observation_id": "obs-cpu-1",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 1,
+      "observed_at_utc": "2026-08-23T12:00:00+00:00",
+      "monotonic_ts": 1000.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-cpu-2",
+      "observer_id": "cpu",
+      "observer_version": "1.0.0",
+      "sequence": 2,
+      "observed_at_utc": "2026-08-23T12:00:01+00:00",
+      "monotonic_ts": 1001.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {"percent": 90.0, "core_count": 4, "per_core_percent": [90.0, 90.0, 90.0, 90.0]}
+    },
+    {
+      "observation_id": "obs-mem-1",
+      "observer_id": "memory",
+      "observer_version": "1.0.0",
+      "sequence": 1,
+      "observed_at_utc": "2026-08-23T12:00:02+00:00",
+      "monotonic_ts": 1002.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {
+        "total_bytes": 16000000000,
+        "available_bytes": 800000000,
+        "used_bytes": 15200000000,
+        "percent": 95.0,
+        "free_bytes": 800000000,
+        "active_bytes": 10000000000,
+        "inactive_bytes": 5200000000,
+        "buffers_bytes": 0,
+        "cached_bytes": 0,
+        "shared_bytes": 0,
+        "slab_bytes": 0
+      }
+    }
+  ]
+}

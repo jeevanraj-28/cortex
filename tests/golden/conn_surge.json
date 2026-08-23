@@ -1,0 +1,47 @@
+{
+  "scenario_name": "conn_surge",
+  "description": "12 socket connections opened by pid:5000 in 2 seconds triggering conn_surge.v1",
+  "observations": [
+    {
+      "observation_id": "obs-net-1",
+      "observer_id": "network",
+      "observer_version": "1.0.0",
+      "sequence": 1,
+      "observed_at_utc": "2026-08-23T12:00:00+00:00",
+      "monotonic_ts": 1000.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {
+        "nic_counters": [{"nic_name": "eth0", "bytes_sent": 100, "bytes_received": 100, "packets_sent": 1, "packets_received": 1}],
+        "connections": []
+      }
+    },
+    {
+      "observation_id": "obs-net-2",
+      "observer_id": "network",
+      "observer_version": "1.0.0",
+      "sequence": 2,
+      "observed_at_utc": "2026-08-23T12:00:02+00:00",
+      "monotonic_ts": 1002.0,
+      "duration_ms": 1.0,
+      "status": "success",
+      "data": {
+        "nic_counters": [{"nic_name": "eth0", "bytes_sent": 200, "bytes_received": 200, "packets_sent": 2, "packets_received": 2}],
+        "connections": [
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5001", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5002", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5003", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5004", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5005", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5006", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5007", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5008", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5009", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5010", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5011", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000},
+          {"family": "AF_INET", "conn_type": "SOCK_STREAM", "local_addr": "127.0.0.1:5012", "remote_addr": "10.0.0.1:80", "status": "ESTABLISHED", "pid": 5000}
+        ]
+      }
+    }
+  ]
+}

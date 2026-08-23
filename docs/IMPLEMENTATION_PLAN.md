@@ -122,13 +122,19 @@ This document defines the roadmap and atomic milestones for Cortex.
 - **Deliverables**:
   - `tests/test_lint_language_discipline.py`.
 
-### P2.8 — Wiring, Operator CLI, Golden Replay Scenarios, Docs `[NEXT]`
+### P2.8 — Wiring, Operator CLI, Golden Replay Scenarios, Docs `[COMPLETED]`
 - **Scope**: Phase 2 observable from terminal, provably replay-deterministic.
 - **Deliverables**:
   - `core/bootstrap.py` (additive), `cli.py` (new subcommands).
   - `core/events/buffers.py`: Bounded in-memory rings.
   - `tests/golden/`: 6 scenarios.
-  - `tests/test_golden_replay.py`, `tests/test_cli_phase2.py`.
+  - `tests/test_golden_replay.py`, `tests/test_cli_phase2.py`, `tests/test_buffers.py`.
+  - `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`.
+
+---
+
+## Phase 2 Status: COMPLETED (v0.2.0)
+All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gates.
 
 ---
 

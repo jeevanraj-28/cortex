@@ -6,6 +6,10 @@ and promotion pipeline.
 """
 from __future__ import annotations
 
+from cortex_v1.core.events.buffers import (
+    DetectionRingBuffer,
+    EventRingBuffer,
+)
 from cortex_v1.core.events.bus import (
     BusStatsSnapshot,
     BusStoppedError,
@@ -115,4 +119,7 @@ __all__ = [
     "DiskPromoter",
     # pipeline
     "EventPromotionPipeline",
+    # buffers
+    "EventRingBuffer",
+    "DetectionRingBuffer",
 ]
