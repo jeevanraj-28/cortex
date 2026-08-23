@@ -117,12 +117,12 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/detection/suppression.py`.
   - Tests: `test_suppression.py`.
 
-### P2.7 — Language Discipline Lint `[NEXT]`
+### P2.7 — Language Discipline Lint `[COMPLETED]`
 - **Scope**: Automated test enforcing forbidden vocabulary in detection code.
 - **Deliverables**:
   - `tests/test_lint_language_discipline.py`.
 
-### P2.8 — Wiring, Operator CLI, Golden Replay Scenarios, Docs `[PENDING]`
+### P2.8 — Wiring, Operator CLI, Golden Replay Scenarios, Docs `[NEXT]`
 - **Scope**: Phase 2 observable from terminal, provably replay-deterministic.
 - **Deliverables**:
   - `core/bootstrap.py` (additive), `cli.py` (new subcommands).

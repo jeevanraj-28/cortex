@@ -184,6 +184,25 @@ pytest -q --cov=cortex_v1 → 264 passed, 5 deselected in 14.59s, 88% coverage
 pytest -m integration -v  → 5 passed, 264 deselected in 10.06s
 ```
 
+### P2.7 — Language Discipline Lint `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Language Discipline Lint** | IMPLEMENTED | `tests/test_lint_language_discipline.py` | `tests/test_lint_language_discipline.py` |
+
+#### Key facts
+- Automated AST and text scanning test enforcing ADR-015 language discipline across all code in `src/cortex_v1/core/detection/`.
+- Verifies zero occurrences of ungrounded, alarmist vocabulary: `malicious`, `malware`, `threat`, `attack`, `attacker`, `compromise`, `compromised`, `bad actor`, `hacker`, `suspicious`.
+- Dynamically executes all 6 detection rules on sample events and verifies that all emitted summaries and limitations tuples are completely clean of forbidden vocabulary.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 53 source files
+pytest -q --cov=cortex_v1 → 266 passed, 5 deselected in 14.73s, 88% coverage
+pytest -m integration -v  → 5 passed, 266 deselected in 9.41s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths
