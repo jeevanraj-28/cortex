@@ -29,7 +29,29 @@ pytest -q --cov=cortex_v1 → 143 passed, 5 deselected in 10.95s, 86% coverage
 pytest -m integration -v  → 5 passed, 143 deselected in 8.09s
 ```
 
----
+### P2.1 — Event Envelope, Typed Payloads, Canonical Serialization, Deterministic IDs `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Event Envelope** | IMPLEMENTED | `src/cortex_v1/core/events/envelope.py` | `tests/test_event_envelope.py` |
+| **Typed Payloads** | IMPLEMENTED | `src/cortex_v1/core/events/payloads.py` | `tests/test_event_serialization.py` |
+| **Canonical Serialization** | IMPLEMENTED | `src/cortex_v1/core/events/serialization.py` | `tests/test_event_serialization.py` |
+| **Deterministic IDs** | IMPLEMENTED | `src/cortex_v1/core/events/ids.py` | `tests/test_event_ids.py` |
+| **Events Package Exports** | UPDATED | `src/cortex_v1/core/events/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- 7 EventTypes with typed payloads, 3 registries (lanes, versions, payload types) — parametrized test proves completeness
+- 10 `__post_init__` invariants on Event including provenance, lane/schema/payload registry match, NaN/inf rejection
+- UUID5 IDs over fixed namespace for replay determinism; Sequential IDs for test doubles
+- canonical_json: sorted keys, no whitespace, set → TypeError, datetime → ISO with Z suffix
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 30 source files
+pytest -q --cov=cortex_v1 → 171 passed, 5 deselected in 13.72s, 88% coverage
+pytest -m integration -v  → 5 passed, 171 deselected in 8.75s
+```
 
 ## Phase 1 — Foundation & Observers
 

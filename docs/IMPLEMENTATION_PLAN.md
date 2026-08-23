@@ -72,7 +72,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `docs/adr/ADR-014-event-bus-overflow-policy.md`: Two-lane bus design decision.
   - `docs/adr/ADR-015-detection-confidence-and-language.md`: Ordinal confidence + language discipline.
 
-### P2.1 — Event Envelope, Typed Payloads, Canonical Serialization, Deterministic IDs `[NEXT]`
+### P2.1 — Event Envelope, Typed Payloads, Canonical Serialization, Deterministic IDs `[COMPLETED]`
 - **Scope**: Versioned, immutable, provenance-carrying event type with typed payloads and deterministic serialization.
 - **Deliverables**:
   - `core/events/envelope.py`: `Event[TPayload]`, `EventType`, `EventLane`, registries.
@@ -81,7 +81,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/events/ids.py`: `IdGenerator` protocol, `Uuid5IdGenerator`, `SequentialIdGenerator`.
   - Tests: `test_event_envelope.py`, `test_event_serialization.py`, `test_event_ids.py`.
 
-### P2.2 — Bounded Two-Lane Event Bus with Subscriber Isolation `[PENDING]`
+### P2.2 — Bounded Two-Lane Event Bus with Subscriber Isolation `[NEXT]`
 - **Scope**: Bus impossible to overflow silently or stall with one bad subscriber.
 - **Deliverables**:
   - `core/events/bus.py`: `EventBus`, `BusStatsSnapshot`, `OverflowPolicy`, `SubscriptionOptions`.
