@@ -197,17 +197,18 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/storage/repositories/episodes.py`, `core/episodes/recovery.py`.
   - Tests: `test_repo_episodes.py`, `test_episode_recovery.py`.
 
-### P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[NEXT]`
+### P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[COMPLETED]`
 - **Scope**: Query engine over stored events/detections/episodes with total ordering, keyset pagination, and three-valued coverage resolution.
 - **Deliverables**:
-  - `core/timeline/contracts.py`, `core/timeline/engine.py`.
+  - `core/timeline/contracts.py`, `core/timeline/cursors.py`, `core/timeline/similarity.py`, `core/timeline/queries.py`.
   - Tests: `test_timeline_query.py`.
 
-### P3.9 — Deterministic Replay Harness Over Stored Evidence `[PENDING]`
+### P3.9 — Deterministic Replay Harness Over Stored Evidence `[NEXT]`
 - **Scope**: Replay execution over persisted observation history asserting bit-for-bit event and detection reproduction.
 - **Deliverables**:
   - `core/timeline/replay.py`.
   - Tests: `test_stored_evidence_replay.py`.
+
 
 ### P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[PENDING]`
 - **Scope**: CLI subcommands `cortex timeline`, `cortex episodes`, `cortex db verify/stats/export`.

@@ -797,6 +797,34 @@ pytest -m integration -v  → 5 passed, 422 deselected in 11.79s
 pytest -m storage -v      → 61 passed, 366 deselected in 17.41s
 ```
 
+### P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Timeline Contracts** | IMPLEMENTED | `src/cortex_v1/core/timeline/contracts.py` | `tests/test_timeline_query.py` |
+| **Keyset Cursors** | IMPLEMENTED | `src/cortex_v1/core/timeline/cursors.py` | `tests/test_timeline_query.py` |
+| **Similarity Scoring** | IMPLEMENTED | `src/cortex_v1/core/timeline/similarity.py` | `tests/test_timeline_query.py` |
+| **TimelineEngine** | IMPLEMENTED | `src/cortex_v1/core/timeline/queries.py` | `tests/test_timeline_query.py` |
+| **Timeline Package Exports** | UPDATED | `src/cortex_v1/core/timeline/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Implements all 5 timeline queries: `what_happened`, `what_changed_before`, `activity_for_actor`, `similar_episodes`, and `has_happened_before`.
+- Mandatory `RetentionCoverage` on every `TimelinePage`, distinguishing empty results from un-retained windows.
+- Keyset pagination with opaque base64 cursors binding `query_fingerprint` to prevent cross-query reuse; zero `OFFSET` and zero internal rowid exposure.
+- Total, stable, deterministic sorting (`ORDER BY occurred_at_utc ASC, event_id ASC`).
+- Integer-only episode similarity scoring sorted by `(-score, episode_id ASC)`.
+- Three-valued recurrence query answering (`yes`, `no_within_retention`, `unknown_insufficient_coverage`).
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 88 source files
+pytest -q --cov=cortex_v1 → 437 passed, 5 deselected in 36.78s (88% coverage)
+pytest -m integration -v  → 5 passed, 437 deselected in 10.23s
+pytest -m storage -v      → 72 passed, 370 deselected in 18.39s
+```
+
+
 
 
 

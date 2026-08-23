@@ -2,37 +2,47 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[COMPLETED]`
+- **Task**: P3.8 — Internal Timeline Query API `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **EpisodeRepository (`core/storage/repositories/episodes.py`)**:
-   - `apply(change, now_utc)` writes or updates `episodes` table row, `episode_actors` rows, and updates `events.episode_id` / `detections.episode_id` within a single atomic `WriteUnit` transaction.
-   - `build_restart_close_unit(...)` creates WriteUnit for restart recovery force-closures.
-   - Merged episode rows are updated with `state='merged'`, `close_reason='merged'`, and `merged_into_episode_id`. Merged records are never deleted (audit trail preserved).
-   - Parametrized SQL queries as module-level constants with `?` placeholders.
+1. **Contracts (`core/timeline/contracts.py`)**:
+   - `RetentionCoverage`: `earliest_retained_utc`, `latest_retained_utc`, `requested_from_utc`, `requested_to_utc`, `fully_covered`, `uncovered_reason`. Mandatory on all pages.
+   - `TimelineItem`: unified timeline model for events and detections with deterministic UTC timestamps.
+   - `TimelinePage`: keyset-paginated container with `items`, `coverage`, `next_cursor`, `total_estimated`.
+   - `EpisodeSimilarity`: integer score (0..100) and `EpisodeSimilarityBand` (`weak`, `moderate`, `strong`).
+   - `RecurrenceAnswer`: three-valued recurrence model (`yes`, `no_within_retention`, `unknown_insufficient_coverage`).
+   - `InvalidCursorError`: raised on malformed or mismatched cursor fingerprints.
 
-2. **close_orphaned_open_episodes (`core/episodes/recovery.py`)**:
-   - At startup, queries SQLite DB for all episodes with `state='open'`.
-   - Transitions each to `state='closed'`, `close_reason='process_restart'`, `completeness='degraded'`, and appends `"in-memory correlation state was lost at process restart"` to `missing_evidence_json`.
-   - Idempotent across multiple invocation / restart loops.
+2. **Keyset Cursors (`core/timeline/cursors.py`)**:
+   - `encode_cursor`: base64-encoded `{"k": [occurred_at_utc, item_id], "q": query_fingerprint}`.
+   - `decode_cursor`: validates query fingerprint match, parses timestamp and ID, contains no raw database rowids.
 
-3. **Exports**:
-   - `EpisodeRepository` exported from `core/storage/repositories/__init__.py`.
-   - `close_orphaned_open_episodes` exported from `core/episodes/__init__.py`.
+3. **Similarity Scoring (`core/timeline/similarity.py`)**:
+   - `calculate_episode_similarity`: integer-only score calculation (+40 primary actor, +0..25 event types Jaccard, +0..20 detection rules, +15 duration bucket). Deterministic tie-breaking by `episode_id ASC`.
+
+4. **TimelineEngine (`core/timeline/queries.py`)**:
+   - `what_happened(from_utc, to_utc, *, actor=None, event_type=None, limit=100, cursor=None)`
+   - `what_changed_before(anchor_utc, *, lookback_seconds=3600.0, limit=100, cursor=None)`
+   - `activity_for_actor(actor_identity, from_utc, to_utc, *, limit=100, cursor=None)` (full identity filter)
+   - `similar_episodes(episode_id, *, limit=10)`
+   - `has_happened_before(rule_id, scope_key, *, before_utc)` (three-valued honest recurrence resolution)
+
+5. **Exports (`core/timeline/__init__.py`)**:
+   - All models, functions, and `TimelineEngine` exported.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/storage/repositories/episodes.py`
-- `src/cortex_v1/core/episodes/recovery.py`
-- `tests/test_repo_episodes.py`
-- `tests/test_episode_recovery.py`
+- `src/cortex_v1/core/timeline/contracts.py`
+- `src/cortex_v1/core/timeline/cursors.py`
+- `src/cortex_v1/core/timeline/similarity.py`
+- `src/cortex_v1/core/timeline/queries.py`
+- `tests/test_timeline_query.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/storage/repositories/__init__.py` (exported `EpisodeRepository`)
-- `src/cortex_v1/core/episodes/__init__.py` (exported `close_orphaned_open_episodes`)
+- `src/cortex_v1/core/timeline/__init__.py`
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -41,20 +51,19 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (84 source files)
-- unit & coverage: PASS (422 passed, 89% cov)
+- mypy: PASS (88 source files)
+- unit & coverage: PASS (437 passed, 88% cov)
 - integration: PASS (5 passed)
-- storage: PASS (61 passed)
+- storage: PASS (72 passed)
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-**P3.8 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution**
+**P3.9 — Deterministic Replay Harness Over Stored Evidence**
 
-**FILES I MAY TOUCH (P3.8):**
-- `src/cortex_v1/core/timeline/contracts.py` [NEW]
-- `src/cortex_v1/core/timeline/engine.py` [NEW]
+**FILES I MAY TOUCH (P3.9):**
+- `src/cortex_v1/core/timeline/replay.py` [NEW]
 - `src/cortex_v1/core/timeline/__init__.py` [MODIFY]
-- `tests/test_timeline_query.py` [NEW]
+- `tests/test_stored_evidence_replay.py` [NEW]
 
-**SPEC:** §F.12 in master prompt.
+**SPEC:** §F.13 in master build prompt.
