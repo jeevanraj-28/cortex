@@ -1,0 +1,157 @@
+"""NullReasoner deterministic explanation engine (§F.3).
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from cortex_v1.core.configuration import ExplanationConfig
+from cortex_v1.presentation.contracts import (
+    EpistemicLevel,
+    EvidenceChip,
+    Explanation,
+    ReferenceResolution,
+)
+from cortex_v1.presentation.explanation.correlation import (
+    CorrelatableFact,
+    correlate_facts,
+)
+from cortex_v1.presentation.explanation.facts import (
+    RawFactCandidate,
+    extract_facts,
+)
+from cortex_v1.presentation.explanation.missing import derive_missing_evidence
+from cortex_v1.presentation.explanation.recurrence import evaluate_recurrence
+from cortex_v1.presentation.explanation.scope import (
+    EpisodeScope,
+    ExplanationScope,
+    validate_and_clamp_scope,
+)
+
+__all__ = ["NullReasonerEngine"]
+
+_CORTEX_NAMESPACE = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+
+
+class NullReasonerEngine:
+    """Deterministic, pure-functional assessment engine."""
+
+    def __init__(self, config: ExplanationConfig) -> None:
+        self._config = config
+
+    def explain_candidates(
+        self,
+        *,
+        scope: ExplanationScope,
+        candidates: list[RawFactCandidate],
+        earliest_retained_utc: datetime | None,
+        latest_retained_utc: datetime | None,
+        similar_count: int = 0,
+        now_utc: datetime,
+    ) -> Explanation:
+        """Assemble deterministic Explanation from candidate facts and retention state."""
+        # 1. Scope validation & clamping
+        eff_from, eff_to, banner = validate_and_clamp_scope(
+            scope,
+            earliest_retained_utc=earliest_retained_utc,
+            latest_retained_utc=latest_retained_utc,
+            max_range_seconds=self._config.max_range_seconds,
+            padding_seconds=self._config.context_padding_seconds,
+        )
+
+        # 2. Extract facts of record
+        facts, missing_attributions = extract_facts(candidates)
+
+        # 3. Recurrence evaluation
+        rec_template, rec_slots, rec_level = evaluate_recurrence(
+            similar_count=similar_count,
+            earliest_retained_utc=earliest_retained_utc,
+            now_utc=now_utc,
+            lookback_seconds=self._config.recurrence_lookback_seconds,
+        )
+
+        # 4. Correlations
+        correlatable = [
+            CorrelatableFact(
+                claim=f,
+                occurred_at_utc=c.occurred_at_utc,
+                actor_pid=c.actor_pid,
+                actor_start_time=c.actor_start_time,
+                resource_id=c.resource_id,
+            )
+            for f, c in zip(facts, candidates, strict=False)
+        ]
+        correlations = correlate_facts(
+            correlatable,
+            min_score=self._config.min_correlation_score,
+            max_correlations=self._config.max_correlations,
+            recurrence_count=similar_count,
+            window_adequate=rec_level != EpistemicLevel.INSUFFICIENT,
+        )
+
+        # 5. Missing evidence
+        missing_evidence = derive_missing_evidence(
+            missing_attribution_count=len(missing_attributions),
+            coverage_partial=banner.partial,
+            coverage_clamped=banner.clamped,
+        )
+
+        # 6. Evidence chips
+        chips: list[EvidenceChip] = []
+        for f in facts:
+            for ref in f.evidence_refs:
+                chips.append(
+                    EvidenceChip(
+                        reference_id=ref,
+                        kind="event",
+                        label_template_id=f.template_id,
+                        label_slots=f.slots,
+                        occurred_at_utc=None,
+                        resolution=ReferenceResolution.RESOLVED,
+                        unresolved_reason=None,
+                    )
+                )
+        chips.sort(key=lambda c: (c.reference_id, c.kind))
+
+        # 7. Epistemic outcome level and confidence
+        if len(correlations) > 0:
+            outcome_level = EpistemicLevel.CORRELATED
+            confidence = "low"
+            confidence_score = 4
+        elif len(facts) > 0:
+            outcome_level = EpistemicLevel.OBSERVED
+            confidence = "low"
+            confidence_score = 4
+        else:
+            outcome_level = EpistemicLevel.INSUFFICIENT
+            confidence = "none"
+            confidence_score = 0
+
+        # Deterministic explanation ID
+        scope_kind = "episode" if isinstance(scope, EpisodeScope) else "range"
+        from_str = eff_from.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        to_str = eff_to.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        raw_key = f"explanation:{scope_kind}:{from_str}:{to_str}:{len(facts)}:{len(correlations)}"
+        exp_uuid = uuid.uuid5(_CORTEX_NAMESPACE, raw_key)
+        explanation_id = f"exp-{exp_uuid.hex[:12]}"
+
+        return Explanation(
+            explanation_id=explanation_id,
+            engine_id="null_reasoner",
+            engine_version="1",
+            scope_kind=scope_kind,
+            scope_from_utc=eff_from,
+            scope_to_utc=eff_to,
+            outcome_level=outcome_level,
+            confidence=confidence,
+            confidence_score=confidence_score,
+            confidence_caps_applied=(),
+            facts=facts,
+            correlations=correlations,
+            recurrence_template_id=rec_template.value,
+            recurrence_slots=rec_slots,
+            missing_evidence=missing_evidence,
+            chips=tuple(chips),
+            coverage=banner,
+            generated_from_now_utc=now_utc,
+        )

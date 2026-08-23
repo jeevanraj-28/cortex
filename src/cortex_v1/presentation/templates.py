@@ -43,6 +43,11 @@ class TemplateId(StrEnum):
     M_NOT_YET_OBSERVED = "M_NOT_YET_OBSERVED"
     M_NOT_PROBED = "M_NOT_PROBED"
     M_OBSERVATION_FAILED = "M_OBSERVATION_FAILED"
+    M_COVERAGE_PARTIAL = "M_COVERAGE_PARTIAL"
+    M_TRUNCATED = "M_TRUNCATED"
+    M_SAMPLING_RESOLUTION = "M_SAMPLING_RESOLUTION"
+    M_NONE_IDENTIFIED_BY_DESIGN = "M_NONE_IDENTIFIED_BY_DESIGN"
+
 
     # Outcome
     O_INSUFFICIENT = "O_INSUFFICIENT"
@@ -241,6 +246,39 @@ _REGISTERED_TEMPLATES: list[Template] = [
         level=EpistemicLevel.INSUFFICIENT,
         surface="all",
     ),
+    Template(
+        template_id=TemplateId.M_COVERAGE_PARTIAL,
+        version=1,
+        text="coverage is partial across the requested time window",
+        required_slots=(),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.M_TRUNCATED,
+        version=1,
+        text="{count} events were truncated by page limits",
+        required_slots=("count",),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.M_SAMPLING_RESOLUTION,
+        version=1,
+        text="shortest observed transition ({seconds}s) is smaller than sampling interval",
+        required_slots=("seconds",),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.M_NONE_IDENTIFIED_BY_DESIGN,
+        version=1,
+        text="absence of identified gaps is not proof of completeness",
+        required_slots=(),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+
 
     # Outcome
     Template(

@@ -2,49 +2,49 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 4 (The Product Surface — v0.4.0)
-- **Task**: P4.1 — Presentation Contracts & The Template Catalogue `[COMPLETED]`
+- **Task**: P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Presentation Domain Contracts (`src/cortex_v1/presentation/contracts.py`)**:
-   - `EpistemicLevel`: strict total ordering (`INSUFFICIENT < OBSERVED < CORRELATED < HYPOTHESIZED < CONCLUDED`).
-   - `MissingReason`: 7 closed enum values with zero fabricated defaults.
-   - `ReferenceResolution`: `RESOLVED` and `UNRESOLVED`.
-   - `Quantity`: frozen dataclass enforcing `value xor missing_reason`, scale, unit, and non-empty `evidence_refs`.
-   - `EvidenceChip`: one-interaction evidence handle with mandatory `unresolved_reason` when unresolved.
-   - `Claim`: statement with level-specific invariant checks (`OBSERVED` >= 1 ref, `CORRELATED` >= 2 refs + relation, `HYPOTHESIZED` >= 2 refs + >= 1 alternative, `INSUFFICIENT` actor_label=None, `CONCLUDED` unreachable).
-   - `CoverageBanner`: retained window range, clamped and partial coverage flags.
-   - `Explanation`: structured assessment with >= 1 missing evidence, non-concluded ceiling, and totally ordered collections.
-   - `PanelState`: 7 mandatory panel lifecycle states.
+1. **Scope Validation & Clamping (`src/cortex_v1/presentation/explanation/scope.py`)**:
+   - `RangeScope` & `EpisodeScope`: validates `to_utc > from_utc`, limits duration to `max_range_seconds`, clamps to retained storage window, and sets `CoverageBanner.clamped` and `partial`.
 
-2. **Display Sanitization Pipeline (`src/cortex_v1/presentation/sanitize.py`)**:
-   - `sanitize_display()`: rejects non-string, NFC-normalizes, strips C0/C1 and ANSI sequences, escapes Rich brackets (`\[`), strips bidi/private-use/zero-width chars, collapses whitespace, truncates by East-Asian cell width (2 cells for wide), and returns `(unprintable)` if empty.
+2. **Fact Extraction & Total Ordering (`src/cortex_v1/presentation/explanation/facts.py`)**:
+   - `extract_facts()`: emits `Claim` at `EpistemicLevel.OBSERVED` across 7 fixed categories, ordered by `(category ASC, occurred_at_utc ASC, item_id ASC)`. Tracks missing attribution for CPU/metric events.
 
-3. **Quantity Formatting (`src/cortex_v1/presentation/formatting.py`)**:
-   - `format_quantity()`: exact formatting for `pct`, `bytes`, `bytes_per_s`, `count`, `ms`, `seconds`, `duration`, `timestamp_abs`, `timestamp_rel`, and missing reason labels.
+3. **Integer-Scored Correlation (`src/cortex_v1/presentation/explanation/correlation.py`)**:
+   - `score_correlation_pair()` & `correlate_facts()`: integer points (0..12) based on actor identity (pid + start time) or resource identity, temporal proximity (<=2s -> 3, <=10s -> 2, <=60s -> 1), direction clarity, recurrence, and data quality. Time proximity alone never correlates.
+   - Deterministic `correlation_id` via UUID5.
+   - Total ordering: `(score DESC, first_seen_utc ASC, correlation_id ASC)`.
 
-4. **Template Catalogue & Renderer (`src/cortex_v1/presentation/templates.py`)**:
-   - `TemplateId` StrEnum and frozen `TEMPLATES` mapping for facts, correlations, recurrence, missing evidence, outcomes, alternatives, errors, and states.
-   - `render_template()`: validates required and extra slots with length bounds.
+4. **Three-Valued Recurrence Evaluation (`src/cortex_v1/presentation/explanation/recurrence.py`)**:
+   - `evaluate_recurrence()`: returns `R_SEEN_BEFORE` (count >= 1), `R_NOT_SEEN_IN_WINDOW` (0 found, window covers lookback), or `R_UNKNOWN_NOT_RETAINED` (0 found, window inadequate).
 
-5. **Language Discipline Guard (`tests/test_language_discipline_phase4.py`)**:
-   - Automated regex word boundary test verifying zero forbidden causal/diagnostic words in template catalogue and presentation codebase.
+5. **Missing Evidence Derivation (`src/cortex_v1/presentation/explanation/missing.py`)**:
+   - `derive_missing_evidence()`: systematic derivation from unavailable capabilities, missing attribution, pruned references, coverage clamping, truncation, and sampling resolution. Emits `M_NONE_IDENTIFIED_BY_DESIGN` fallback.
+
+6. **NullReasoner Engine (`src/cortex_v1/presentation/explanation/engine.py`)**:
+   - `NullReasonerEngine`: pure function of `(scope, candidates, earliest_retained, latest_retained, similar_count, now_utc)`. Performs zero writes, zero live adapter calls, and zero bus publishes.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/presentation/contracts.py`
-- `src/cortex_v1/presentation/sanitize.py`
-- `src/cortex_v1/presentation/formatting.py`
-- `src/cortex_v1/presentation/templates.py`
-- `tests/test_presentation_contracts.py`
-- `tests/test_templates.py`
-- `tests/test_sanitize.py`
-- `tests/test_language_discipline_phase4.py`
+- `src/cortex_v1/presentation/explanation/__init__.py`
+- `src/cortex_v1/presentation/explanation/scope.py`
+- `src/cortex_v1/presentation/explanation/facts.py`
+- `src/cortex_v1/presentation/explanation/correlation.py`
+- `src/cortex_v1/presentation/explanation/recurrence.py`
+- `src/cortex_v1/presentation/explanation/missing.py`
+- `src/cortex_v1/presentation/explanation/engine.py`
+- `tests/test_explanation_scope.py`
+- `tests/test_explanation_facts.py`
+- `tests/test_explanation_correlation.py`
+- `tests/test_explanation_recurrence.py`
+- `tests/test_explanation_engine.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/presentation/__init__.py`
+- `src/cortex_v1/presentation/templates.py`
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -53,13 +53,13 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (102 source files)
-- unit & coverage: PASS (508 passed, 86% cov)
+- mypy: PASS (109 source files)
+- unit & coverage: PASS (526 passed, 86% cov)
 - integration: PASS (5 passed)
 - storage: PASS (82 passed)
 
 ---
 
 ## NEXT TASK
-- **P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[NEXT]`**
-  - Scope: `ExplanationScope` (`RangeScope`, `EpisodeScope`), fact extraction, integer-scored temporal correlation ($1 \le \text{score} \le 10$), lookback recurrence, missing-evidence derivation, and `Explanation` assembly in `presentation/explanation/`.
+- **P4.3 — Epistemic Policy Engine, Rubric & Degradation `[NEXT]`**
+  - Scope: `src/cortex_v1/presentation/epistemics.py` (5 sub-score rubric $0..15$, hard caps, downgrade-only invariant, `CONCLUDED` unreachable guard, and `INSUFFICIENT_EVIDENCE` fallback).

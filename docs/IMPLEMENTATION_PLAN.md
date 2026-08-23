@@ -244,18 +244,18 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `presentation/contracts.py`, `presentation/templates.py`, `presentation/formatting.py`, `presentation/sanitize.py`.
   - Tests: `test_presentation_contracts.py`, `test_templates.py`, `test_sanitize.py`, `test_language_discipline_phase4.py`.
 
-### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[NEXT]`
+### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[COMPLETED]`
 - **Scope**: Pure functional assessment engine generating ordered facts, integer-scored temporal correlations, lookback recurrence, and missing evidence with explicit `INSUFFICIENT_EVIDENCE` fallback.
 - **Deliverables**:
-  - `presentation/explanation/scope.py`, `facts.py`, `correlation.py`, `recurrence.py`, `engine.py`.
-  - Tests: `test_explanation_engine.py`, `test_explanation_facts.py`, `test_explanation_correlation.py`, `test_explanation_recurrence.py`.
+  - `presentation/explanation/scope.py`, `facts.py`, `correlation.py`, `recurrence.py`, `missing.py`, `engine.py`.
+  - Tests: `test_explanation_scope.py`, `test_explanation_facts.py`, `test_explanation_correlation.py`, `test_explanation_recurrence.py`, `test_explanation_engine.py`.
 
-
-### P4.3 — Epistemic Policy Engine, Rubric & Degradation
+### P4.3 — Epistemic Policy Engine, Rubric & Degradation `[NEXT]`
 - **Scope**: Epistemic level derivation with hard caps, confidence rubric scoring, downgrade-only rule, and unreachable `CONCLUDED`.
 - **Deliverables**:
   - `presentation/explanation/policy.py`, `rubric.py`.
   - Tests: `test_epistemic_policy.py`, `test_confidence_rubric.py`.
+
 
 ### P4.4 — View Model Assemblers & Panel State Machine
 - **Scope**: Pure view model builders for all panels and 7-state panel machine (`EMPTY`, `LOADING`, `LIVE`, `STALE`, `DEGRADED`, `ERROR`, `UNAVAILABLE`).

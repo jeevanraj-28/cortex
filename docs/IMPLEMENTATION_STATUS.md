@@ -984,6 +984,35 @@ pytest -m integration -v  → 5 passed, 508 deselected in 10.87s
 pytest -m storage -v      → 82 passed, 431 deselected in 22.90s
 ```
 
+### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Scope Validation & Clamping** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/scope.py` | `tests/test_explanation_scope.py` |
+| **Fact Extraction & Total Ordering** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/facts.py` | `tests/test_explanation_facts.py` |
+| **Integer Correlation Scoring** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/correlation.py` | `tests/test_explanation_correlation.py` |
+| **Three-Valued Recurrence** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/recurrence.py` | `tests/test_explanation_recurrence.py` |
+| **Missing Evidence Derivation** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/missing.py` | `tests/test_explanation_engine.py` |
+| **NullReasoner Engine Assembly** | IMPLEMENTED | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_explanation_engine.py` |
+
+#### Key facts
+- Scope: `RangeScope` and `EpisodeScope` validated against `max_range_seconds`, clamped to `[earliest_retained, latest_retained]` with `CoverageBanner.clamped` and `partial` tracking.
+- Facts: Emits `Claim` at level `OBSERVED` in fixed category order, sorted by `(occurred_at_utc ASC, event_id ASC)`.
+- Correlation: Integer scoring only ($0..12$) based on identity overlap (actor/resource mandatory gate), temporal proximity ($\le 2\text{s} \to 3$, $\le 10\text{s} \to 2$, $\le 60\text{s} \to 1$), direction clarity, recurrence, and data quality. Time proximity alone never correlates.
+- Recurrence: Strict three-valued evaluation (`R_SEEN_BEFORE`, `R_NOT_SEEN_IN_WINDOW`, `R_UNKNOWN_NOT_RETAINED`).
+- Missing evidence: Derived from capabilities, attribution, pruned references, coverage, truncation, and sampling resolution; never empty (`M_NONE_IDENTIFIED_BY_DESIGN` fallback).
+- Determinism: `NullReasonerEngine` is a pure function of inputs + injected `now_utc`, performing zero writes, zero live adapter calls, and zero bus publications.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 109 source files
+pytest -q --cov=cortex_v1 → 526 passed, 5 deselected in 45.95s (86% coverage)
+pytest -m integration -v  → 5 passed, 526 deselected in 11.30s
+pytest -m storage -v      → 82 passed, 449 deselected in 19.55s
+```
+
+
 
 
 
