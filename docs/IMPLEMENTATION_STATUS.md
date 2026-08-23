@@ -1,10 +1,39 @@
-# Cortex Phase 1 — Implementation Status
+# Cortex Implementation Status
 
 Facts-only status record of all implemented components, verification test results, and live-Windows diagnostics.
 
 ---
 
-## 1. Implemented Components & Real File Paths
+## Phase 2 — Event Backbone & Detection
+
+### P2.0 — Baseline Verification & Phase 2 Scaffolding `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Events Package** | SCAFFOLDED | `src/cortex_v1/core/events/__init__.py` | `tests/test_imports.py` (auto-discovered) |
+| **Detection Package** | SCAFFOLDED | `src/cortex_v1/core/detection/__init__.py` | `tests/test_imports.py` (auto-discovered) |
+| **ADR-014 Bus Overflow** | WRITTEN | `docs/adr/ADR-014-event-bus-overflow-policy.md` | — |
+| **ADR-015 Confidence & Language** | WRITTEN | `docs/adr/ADR-015-detection-confidence-and-language.md` | — |
+
+#### Baseline Numbers (reference for all subsequent sessions)
+- **Tests**: 143 passed, 5 deselected (integration)
+- **Coverage**: 86% (1715 stmts, 241 miss)
+- **Source files**: 26
+- **Modules auto-discovered**: 25 (up from 23 — added `events` + `detection`)
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 26 source files
+pytest -q --cov=cortex_v1 → 143 passed, 5 deselected in 10.95s, 86% coverage
+pytest -m integration -v  → 5 passed, 143 deselected in 8.09s
+```
+
+---
+
+## Phase 1 — Foundation & Observers
+
+### 1. Implemented Components & Real File Paths
 
 | Component | Status | Source Path | Test Path |
 |---|---|---|---|
