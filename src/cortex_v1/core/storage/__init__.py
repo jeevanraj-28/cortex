@@ -4,6 +4,10 @@ from __future__ import annotations
 from cortex_v1.core.storage.checkpoint import (
     CheckpointManager,
 )
+from cortex_v1.core.storage.compaction import (
+    CompactionManager,
+    CompactionResult,
+)
 from cortex_v1.core.storage.contracts import (
     MigrationRecord,
     ResolutionReason,
@@ -46,6 +50,12 @@ from cortex_v1.core.storage.repositories import (
     EventRepository,
     HealthRepository,
     ObservationRepository,
+)
+from cortex_v1.core.storage.retention import (
+    RetentionPruner,
+)
+from cortex_v1.core.storage.rollup import (
+    ObservationRollupManager,
 )
 from cortex_v1.core.storage.timeformat import (
     UTC_TEXT_FORMAT,
@@ -102,4 +112,9 @@ __all__ = [
     # persistence subscriber
     "DetectionSink",
     "PersistenceSubscriber",
+    # retention, rollup, compaction
+    "RetentionPruner",
+    "ObservationRollupManager",
+    "CompactionManager",
+    "CompactionResult",
 ]

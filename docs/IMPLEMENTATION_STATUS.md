@@ -707,3 +707,33 @@ Observer States:
   }
 }
 ```
+
+---
+
+## Phase 3 — Memory: Episodes, Timeline & Replay
+
+### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **RetentionConfig** | IMPLEMENTED | `src/cortex_v1/core/configuration.py` | `tests/test_retention.py` |
+| **Migration 0002 Rollups DDL** | IMPLEMENTED | `src/cortex_v1/core/storage/migrations/0002_observation_rollups.sql` | `tests/test_storage_schema.py` |
+| **RetentionPruner** | IMPLEMENTED | `src/cortex_v1/core/storage/retention.py` | `tests/test_retention.py` |
+| **ObservationRollupManager** | IMPLEMENTED | `src/cortex_v1/core/storage/rollup.py` | `tests/test_rollup.py` |
+| **CompactionManager** | IMPLEMENTED | `src/cortex_v1/core/storage/compaction.py` | `tests/test_compaction.py` |
+| **Storage Package Exports** | UPDATED | `src/cortex_v1/core/storage/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Enforces Rules R1–R6: Reference guards (never delete referenced observations/events/episodes), cross-class auditability (`ResolutionReason.PRUNED_BY_RETENTION`), exact metrics logging to `health_metrics`, row floors per table, max deletes bounds per pass, and deterministic pass order.
+- Observation rollups aggregate sample count, available count, min, max, sum across time buckets before payload nulling, strictly preserving missing metrics (never substituting 0 for unavailable samples).
+- Explicit-only bounded compaction via `VACUUM` and `PRAGMA incremental_vacuum` reporting pre/post size and duration.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 78 source files
+pytest -q --cov=cortex_v1 → 362 passed, 5 deselected in 37.13s, 89% coverage
+pytest -m integration -v  → 5 passed, 362 deselected in 11.75s
+pytest -m storage -v      → 50 passed, 317 deselected in 18.08s
+```
+

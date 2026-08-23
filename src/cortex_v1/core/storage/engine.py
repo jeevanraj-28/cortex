@@ -9,6 +9,7 @@ import sqlite3
 import threading
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
 from cortex_v1.core.clock import Clock, RandomGenerator, SystemClock, SystemRandom
 from cortex_v1.core.configuration import StorageConfig
@@ -63,6 +64,18 @@ class StorageEngine:
         """Current lifecycle state of the storage engine."""
         with self._lock:
             return self._state
+
+    @property
+    def writer(self) -> StorageWriter | None:
+        return self._writer
+
+    @property
+    def config(self) -> StorageConfig:
+        return self._config
+
+    @property
+    def db_path(self) -> Path:
+        return self._db_path
 
     def stats(self) -> dict[str, int]:
         """Aggregate statistics reconciling write throughput, pool usage, and spill metrics."""
@@ -171,6 +184,17 @@ class StorageEngine:
         if self._writer:
             return self._writer.submit(unit)
         return SubmitOutcome.REJECTED_STOPPED
+
+    def execute_write_sync(self, sql: str, params: tuple[Any, ...] = ()) -> None:
+        """Synchronously execute a maintenance SQL statement."""
+        if self._writer:
+            self._writer.flush()
+        conn = sqlite3.connect(self._db_path, timeout=5.0, isolation_level=None)
+        conn.execute("PRAGMA busy_timeout = 5000;")
+        try:
+            conn.execute(sql, params)
+        finally:
+            conn.close()
 
     @contextlib.contextmanager
     def acquire_reader(self, timeout_seconds: float | None = None) -> Generator[sqlite3.Connection, None, None]:

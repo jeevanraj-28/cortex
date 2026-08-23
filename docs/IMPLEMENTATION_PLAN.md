@@ -170,13 +170,15 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/replay.py` (additive `detection_sink` on `ReplayEngine.run`).
   - Tests: `test_repo_*.py`, `test_persistence_subscriber.py`, `test_runner_detection_sink.py`, `test_lint_no_sql_interpolation.py`.
 
-### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[NEXT]`
+### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[COMPLETED]`
 - **Scope**: Class-based retention pruning, raw-to-rollup observation compaction, minimum row floors, batch bounds, and non-cascade evidence reference guards.
 - **Deliverables**:
-  - `core/storage/retention.py`, `core/storage/compaction.py`.
-  - Tests: `test_storage_retention.py`, `test_storage_compaction.py`.
+  - `core/configuration.py` (`RetentionConfig`).
+  - `core/storage/migrations/0002_observation_rollups.sql`.
+  - `core/storage/retention.py`, `core/storage/rollup.py`, `core/storage/compaction.py`.
+  - Tests: `test_retention.py`, `test_rollup.py`, `test_compaction.py`.
 
-### P3.5 — Episode Contracts, Correlation Keys & The Episode State Machine `[PENDING]`
+### P3.5 — Episode Contracts, Correlation Keys & The Episode State Machine `[NEXT]`
 - **Scope**: Episode domain contracts, deterministic identity-derived correlation keys, and transition state machine.
 - **Deliverables**:
   - `core/episodes/contracts.py`, `core/episodes/keys.py`, `core/episodes/state_machine.py`.

@@ -13,6 +13,7 @@ EXPECTED_TABLES = frozenset([
     "schema_migrations",
     "capabilities",
     "observations",
+    "observation_rollups",
     "episodes",
     "episode_actors",
     "events",
@@ -25,6 +26,7 @@ EXPECTED_TABLES = frozenset([
 EXPECTED_INDEXES = frozenset([
     "idx_observations_observed",
     "idx_observations_observer",
+    "idx_rollups_observer_metric",
     "idx_episodes_opened",
     "idx_episodes_state",
     "idx_episodes_corrkey",

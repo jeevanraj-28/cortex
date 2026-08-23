@@ -23,6 +23,34 @@ class StorageConfig:
     max_page_size: int = 500
 
 
+@dataclass(frozen=True, slots=True)
+class RetentionConfig:
+    """Configuration for data retention, compaction, and floors."""
+
+    observation_payload_retention_seconds: float = 3_600.0
+    observation_retention_seconds: float = 86_400.0
+    event_retention_seconds: float = 604_800.0
+    detection_retention_seconds: float = 2_592_000.0
+    episode_retention_seconds: float = 2_592_000.0
+    health_retention_seconds: float = 604_800.0
+    retention_floor_rows: int = 1_000
+    max_deletes_per_pass: int = 5_000
+
+    def __post_init__(self) -> None:
+        if not (
+            self.observation_payload_retention_seconds
+            <= self.observation_retention_seconds
+            <= self.event_retention_seconds
+            <= self.detection_retention_seconds
+            <= self.episode_retention_seconds
+        ):
+            raise ValueError(
+                "Retention cutoffs are inconsistent: must satisfy "
+                "observation_payload_retention <= observation_retention <= event_retention <= "
+                "detection_retention <= episode_retention"
+            )
+
+
 @dataclass
 class AppConfiguration:
     """Production configuration system for Cortex v1.0."""
@@ -49,8 +77,9 @@ class AppConfiguration:
     default_sampling_interval: float = 1.0
     max_episode_duration: int = 3600  # seconds
 
-    # Storage settings
+    # Storage and retention settings
     storage: StorageConfig = field(default_factory=StorageConfig)
+    retention: RetentionConfig = field(default_factory=RetentionConfig)
 
     def validate(self) -> None:
         """Validate configuration values."""

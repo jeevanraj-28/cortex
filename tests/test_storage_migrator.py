@@ -52,8 +52,8 @@ def test_migrator_is_idempotent_when_run_twice(tmp_path: pathlib.Path) -> None:
 
     migrator = Migrator()
     applied_first = migrator.apply(conn, clock)
-    assert len(applied_first) == 1
-    assert applied_first[0] == 1
+    assert len(applied_first) == 2
+    assert applied_first == (1, 2)
 
     applied_second = migrator.apply(conn, clock)
     assert len(applied_second) == 0
