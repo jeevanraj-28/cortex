@@ -737,3 +737,25 @@ pytest -m integration -v  → 5 passed, 362 deselected in 11.75s
 pytest -m storage -v      → 50 passed, 317 deselected in 18.08s
 ```
 
+### P3.5 — Episode Contracts & Correlation Keys `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Episode Contracts** | IMPLEMENTED | `src/cortex_v1/core/episodes/contracts.py` | `tests/test_episode_contracts.py` |
+| **Correlation Key Derivation** | IMPLEMENTED | `src/cortex_v1/core/episodes/correlation.py` | `tests/test_episode_correlation.py` |
+| **Episodes Package Exports** | UPDATED | `src/cortex_v1/core/episodes/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- `Episode` dataclass with `__post_init__` enforcing `len(missing_evidence) >= 1` (sampling observers cannot claim omniscience), exact count vs retained list bounds, deterministic actor sorting by `(kind, identity)`, strict UTC timezone-awareness on all datetimes, and state/lifecycle coherence.
+- `derive_correlation_key` maps all 7 `EventType` variants deterministically based strictly on identity (including process create time to protect against Windows PID reuse) with zero timestamp inspection.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 80 source files
+pytest -q --cov=cortex_v1 → 382 passed, 5 deselected in 34.83s, 88% coverage
+pytest -m integration -v  → 5 passed, 382 deselected in 11.27s
+pytest -m storage -v      → 50 passed, 337 deselected in 16.65s
+```
+
+

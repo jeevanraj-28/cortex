@@ -178,13 +178,13 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/storage/retention.py`, `core/storage/rollup.py`, `core/storage/compaction.py`.
   - Tests: `test_retention.py`, `test_rollup.py`, `test_compaction.py`.
 
-### P3.5 — Episode Contracts, Correlation Keys & The Episode State Machine `[NEXT]`
-- **Scope**: Episode domain contracts, deterministic identity-derived correlation keys, and transition state machine.
+### P3.5 — Episode Contracts & Correlation Keys `[COMPLETED]`
+- **Scope**: Episode domain contracts, deterministic identity-derived correlation keys, and construction-time invariant validations.
 - **Deliverables**:
-  - `core/episodes/contracts.py`, `core/episodes/keys.py`, `core/episodes/state_machine.py`.
-  - Tests: `test_episode_contracts.py`, `test_episode_keys.py`, `test_episode_state_machine.py`.
+  - `core/episodes/contracts.py`, `core/episodes/correlation.py`.
+  - Tests: `test_episode_contracts.py`, `test_episode_correlation.py`.
 
-### P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository `[PENDING]`
+### P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository `[NEXT]`
 - **Scope**: Active episode engine tracking, structural identity-overlap merging, inactivity/duration timeouts, crash restart recovery, and episode persistence.
 - **Deliverables**:
   - `core/episodes/engine.py`, `core/storage/repositories/episodes.py`.
