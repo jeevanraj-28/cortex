@@ -238,17 +238,18 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `tests/test_phase3_surface_doc.py`, `tests/test_phase4_scaffolding.py`.
   - Extensions in `pyproject.toml` and `core/configuration.py`.
 
-### P4.1 — Presentation Contracts & The Template Catalogue `[NEXT]`
+### P4.1 — Presentation Contracts & The Template Catalogue `[COMPLETED]`
 - **Scope**: Epistemic contracts (`EpistemicLevel`, `MissingReason`, `EvidenceChip`, `Claim`, `Explanation`, `PanelState`), versioned template catalogue (`TemplateId`, `render_template`), `format_quantity()`, `sanitize_display()`, and AST string construction linter.
 - **Deliverables**:
   - `presentation/contracts.py`, `presentation/templates.py`, `presentation/formatting.py`, `presentation/sanitize.py`.
   - Tests: `test_presentation_contracts.py`, `test_templates.py`, `test_sanitize.py`, `test_language_discipline_phase4.py`.
 
-### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core
+### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[NEXT]`
 - **Scope**: Pure functional assessment engine generating ordered facts, integer-scored temporal correlations, lookback recurrence, and missing evidence with explicit `INSUFFICIENT_EVIDENCE` fallback.
 - **Deliverables**:
   - `presentation/explanation/scope.py`, `facts.py`, `correlation.py`, `recurrence.py`, `engine.py`.
   - Tests: `test_explanation_engine.py`, `test_explanation_facts.py`, `test_explanation_correlation.py`, `test_explanation_recurrence.py`.
+
 
 ### P4.3 — Epistemic Policy Engine, Rubric & Degradation
 - **Scope**: Epistemic level derivation with hard caps, confidence rubric scoring, downgrade-only rule, and unreachable `CONCLUDED`.

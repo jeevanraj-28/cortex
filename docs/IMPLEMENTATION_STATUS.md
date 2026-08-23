@@ -957,6 +957,34 @@ pytest -m integration -v  → 5 passed, 489 deselected in 12.08s
 pytest -m storage -v      → 82 passed, 412 deselected in 20.10s
 ```
 
+### P4.1 — Presentation Contracts & The Template Catalogue `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Presentation Contracts** | IMPLEMENTED | `src/cortex_v1/presentation/contracts.py` | `tests/test_presentation_contracts.py` |
+| **Sanitize Display** | IMPLEMENTED | `src/cortex_v1/presentation/sanitize.py` | `tests/test_sanitize.py` |
+| **Quantity Formatter** | IMPLEMENTED | `src/cortex_v1/presentation/formatting.py` | `tests/test_templates.py` |
+| **Template Catalogue** | IMPLEMENTED | `src/cortex_v1/presentation/templates.py` | `tests/test_templates.py`, `tests/test_language_discipline_phase4.py` |
+| **Presentation Package Exports** | UPDATED | `src/cortex_v1/presentation/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Epistemic taxonomy: `EpistemicLevel` total order with unreachable `CONCLUDED` ceiling.
+- Missing reasons: 7 strict `MissingReason` enum members; zero fabricated `0`/`""`/`--`.
+- Display sanitization: `sanitize_display()` NFC-normalizes, strips C0/C1 and ANSI escapes, escapes Rich brackets (`\[`), strips bidi/private-use/zero-width chars, collapses whitespace, and truncates by East-Asian display cell width.
+- Quantity formatting: `format_quantity()` handles all 9 §F.2.4 unit formats with exact scale and rounding.
+- Template catalogue: `TemplateId` enum and frozen `TEMPLATES` mapping with strict slot validation and length bounds.
+- Language discipline: AST/text test verifies zero forbidden causal or diagnostic terms in template catalogue and presentation sources.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 102 source files
+pytest -q --cov=cortex_v1 → 508 passed, 5 deselected in 43.28s (86% coverage)
+pytest -m integration -v  → 5 passed, 508 deselected in 10.87s
+pytest -m storage -v      → 82 passed, 431 deselected in 22.90s
+```
+
+
 
 
 

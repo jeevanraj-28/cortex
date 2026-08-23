@@ -2,56 +2,49 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 4 (The Product Surface — v0.4.0)
-- **Task**: P4.0 — Phase 3 Exit-Gate Verification, Surface Inventory & Scaffolding `[COMPLETED]`
+- **Task**: P4.1 — Presentation Contracts & The Template Catalogue `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Phase 3 Exit Gate Verification**:
-   - Verified 100% passing test baseline (`480 passed`, `82 storage`, `5 integration`, `8 golden`).
-   - Verified replay determinism, `RetentionCoverage`, `ThreeValued` recurrence, `ResolvedReference`, and `RecursionGuard`.
+1. **Presentation Domain Contracts (`src/cortex_v1/presentation/contracts.py`)**:
+   - `EpistemicLevel`: strict total ordering (`INSUFFICIENT < OBSERVED < CORRELATED < HYPOTHESIZED < CONCLUDED`).
+   - `MissingReason`: 7 closed enum values with zero fabricated defaults.
+   - `ReferenceResolution`: `RESOLVED` and `UNRESOLVED`.
+   - `Quantity`: frozen dataclass enforcing `value xor missing_reason`, scale, unit, and non-empty `evidence_refs`.
+   - `EvidenceChip`: one-interaction evidence handle with mandatory `unresolved_reason` when unresolved.
+   - `Claim`: statement with level-specific invariant checks (`OBSERVED` >= 1 ref, `CORRELATED` >= 2 refs + relation, `HYPOTHESIZED` >= 2 refs + >= 1 alternative, `INSUFFICIENT` actor_label=None, `CONCLUDED` unreachable).
+   - `CoverageBanner`: retained window range, clamped and partial coverage flags.
+   - `Explanation`: structured assessment with >= 1 missing evidence, non-concluded ceiling, and totally ordered collections.
+   - `PanelState`: 7 mandatory panel lifecycle states.
 
-2. **Package Scaffolding (`src/cortex_v1/`)**:
-   - `presentation/__init__.py`: contracts, formatters, templates, view models.
-   - `api/__init__.py`: stdlib loopback ThreadingHTTPServer.
-   - `client/__init__.py`: stdlib urllib.request HTTP client.
-   - `tui/__init__.py`: Textual TUI interface and screens.
+2. **Display Sanitization Pipeline (`src/cortex_v1/presentation/sanitize.py`)**:
+   - `sanitize_display()`: rejects non-string, NFC-normalizes, strips C0/C1 and ANSI sequences, escapes Rich brackets (`\[`), strips bidi/private-use/zero-width chars, collapses whitespace, truncates by East-Asian cell width (2 cells for wide), and returns `(unprintable)` if empty.
 
-3. **Phase 3 Surface Inventory (`docs/PHASE3_SURFACE.md`)**:
-   - Complete verbatim catalog of public symbols, contracts, enums, dataclasses, and methods exported from Phase 1–3 foundation with file:line pointers.
+3. **Quantity Formatting (`src/cortex_v1/presentation/formatting.py`)**:
+   - `format_quantity()`: exact formatting for `pct`, `bytes`, `bytes_per_s`, `count`, `ms`, `seconds`, `duration`, `timestamp_abs`, `timestamp_rel`, and missing reason labels.
 
-4. **Architecture Decision Records (ADR-020 to ADR-025)**:
-   - `ADR-020`: Rejection of FastAPI/uvicorn in favor of stdlib `ThreadingHTTPServer` (<45MB RSS budget).
-   - `ADR-021`: Separate process boundary for Textual TUI with stdlib HTTP client and strict AST import lints.
-   - `ADR-022`: `NullReasoner` deterministic explanation engine and versioned template catalogue with AST format lint.
-   - `ADR-023`: Epistemic UI contracts (`OBSERVED`, `CORRELATED`, `HYPOTHESIZED`, unreachable `CONCLUDED`), ordinal confidence rubric, and glyph+text accessibility.
-   - `ADR-024`: Mockup deviations (`CURRENT ASSESSMENT`, removal of NLP prompt, retention honesty banners, missing evidence panel).
-   - `ADR-025`: Untrusted string rendering defense, `sanitize_display()`, and CSV formula escaping.
+4. **Template Catalogue & Renderer (`src/cortex_v1/presentation/templates.py`)**:
+   - `TemplateId` StrEnum and frozen `TEMPLATES` mapping for facts, correlations, recurrence, missing evidence, outcomes, alternatives, errors, and states.
+   - `render_template()`: validates required and extra slots with length bounds.
 
-5. **Pyproject & Configuration Extensions**:
-   - `pyproject.toml`: Added markers `api`, `tui`, `snapshot`, `bench`; registered optional extra `tui = ["textual>=0.60,<1.0"]`.
-   - `src/cortex_v1/core/configuration.py`: Added `ApiConfig`, `TuiConfig`, `ExplanationConfig`, `ExportConfig` with §F.17 defaults.
+5. **Language Discipline Guard (`tests/test_language_discipline_phase4.py`)**:
+   - Automated regex word boundary test verifying zero forbidden causal/diagnostic words in template catalogue and presentation codebase.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/presentation/__init__.py`
-- `src/cortex_v1/api/__init__.py`
-- `src/cortex_v1/client/__init__.py`
-- `src/cortex_v1/tui/__init__.py`
-- `docs/PHASE3_SURFACE.md`
-- `docs/adr/ADR-020-loopback-api-transport.md`
-- `docs/adr/ADR-021-process-split-and-client-boundary.md`
-- `docs/adr/ADR-022-deterministic-explanation-and-templates.md`
-- `docs/adr/ADR-023-epistemic-ui-contract-and-accessibility.md`
-- `docs/adr/ADR-024-mockup-deviations.md`
-- `docs/adr/ADR-025-untrusted-string-rendering.md`
-- `tests/test_phase3_surface_doc.py`
-- `tests/test_phase4_scaffolding.py`
+- `src/cortex_v1/presentation/contracts.py`
+- `src/cortex_v1/presentation/sanitize.py`
+- `src/cortex_v1/presentation/formatting.py`
+- `src/cortex_v1/presentation/templates.py`
+- `tests/test_presentation_contracts.py`
+- `tests/test_templates.py`
+- `tests/test_sanitize.py`
+- `tests/test_language_discipline_phase4.py`
 
 ## FILES MODIFIED
-- `pyproject.toml`
-- `src/cortex_v1/core/configuration.py`
+- `src/cortex_v1/presentation/__init__.py`
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -60,14 +53,13 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (98 source files)
-- unit & coverage: PASS (489 passed, 86% cov)
+- mypy: PASS (102 source files)
+- unit & coverage: PASS (508 passed, 86% cov)
 - integration: PASS (5 passed)
 - storage: PASS (82 passed)
-- phase 3 surface doc test: PASS (5 passed)
 
 ---
 
 ## NEXT TASK
-- **P4.1 — Presentation Contracts & The Template Catalogue `[NEXT]`**
-  - Scope: `EpistemicLevel`, `MissingReason`, `EvidenceChip`, `Claim`, `Explanation`, `PanelState`, versioned `TemplateId` catalogue, `render_template()`, `format_quantity()`, `sanitize_display()`, and AST string construction linter.
+- **P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[NEXT]`**
+  - Scope: `ExplanationScope` (`RangeScope`, `EpisodeScope`), fact extraction, integer-scored temporal correlation ($1 \le \text{score} \le 10$), lookback recurrence, missing-evidence derivation, and `Explanation` assembly in `presentation/explanation/`.
