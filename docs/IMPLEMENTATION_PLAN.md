@@ -81,14 +81,14 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/events/ids.py`: `IdGenerator` protocol, `Uuid5IdGenerator`, `SequentialIdGenerator`.
   - Tests: `test_event_envelope.py`, `test_event_serialization.py`, `test_event_ids.py`.
 
-### P2.2 — Bounded Two-Lane Event Bus with Subscriber Isolation `[NEXT]`
+### P2.2 — Bounded Two-Lane Event Bus with Subscriber Isolation `[COMPLETED]`
 - **Scope**: Bus impossible to overflow silently or stall with one bad subscriber.
 - **Deliverables**:
   - `core/events/bus.py`: `EventBus`, `BusStatsSnapshot`, `OverflowPolicy`, `SubscriptionOptions`.
   - `core/events/subscriber_queue.py`: `_SubscriberQueue` with coalescing.
   - Tests: `test_event_bus.py`, `test_subscriber_queue.py`.
 
-### P2.3 — Observation → Event Promotion Pipeline `[PENDING]`
+### P2.3 — Observation → Event Promotion Pipeline `[NEXT]`
 - **Scope**: Turn `ObservationResult[T]` into events with hysteresis and counter-reset handling.
 - **Deliverables**:
   - `scheduler.py`: One minimal extension (optional result sink protocol).

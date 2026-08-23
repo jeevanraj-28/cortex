@@ -53,6 +53,28 @@ pytest -q --cov=cortex_v1 → 171 passed, 5 deselected in 13.72s, 88% coverage
 pytest -m integration -v  → 5 passed, 171 deselected in 8.75s
 ```
 
+### P2.2 — Bounded Two-Lane Event Bus with Subscriber Isolation `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **EventBus** | IMPLEMENTED | `src/cortex_v1/core/events/bus.py` | `tests/test_event_bus.py` |
+| **SubscriberQueue** | IMPLEMENTED | `src/cortex_v1/core/events/subscriber_queue.py` | `tests/test_subscriber_queue.py` |
+| **Events Package Exports** | UPDATED | `src/cortex_v1/core/events/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Bounded two-lane bus: CRITICAL lane applies bounded backpressure (up to 2.0s timeout) then quarantines; METRIC lane coalesces by key then drops oldest.
+- Per-subscriber queue (`SubscriberQueue`) with capacity enforcement, high-water tracking, and consumer worker tasks.
+- Complete observable statistics with `BusStatsSnapshot`; tested reconciliation invariant: `published = delivered + coalesced + dropped + in_queue`.
+- Subscriber isolation: raising handlers caught and quarantined after N consecutive failures without affecting other subscribers or publisher.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 32 source files
+pytest -q --cov=cortex_v1 → 193 passed, 5 deselected in 12.01s, 88% coverage
+pytest -m integration -v  → 5 passed, 193 deselected in 8.82s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths
