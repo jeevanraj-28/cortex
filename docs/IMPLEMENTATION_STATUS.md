@@ -230,6 +230,36 @@ pytest -m integration -v  → 5 passed, 280 deselected in 11.38s
 
 ---
 
+## Phase 3 — Memory: Episodes, Timeline & Replay (v0.3.0)
+
+### P3.0 — Phase 2 Exit-Gate Verification, Surface Inventory & Scaffolding `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Storage Package Scaffold** | IMPLEMENTED | `src/cortex_v1/core/storage/__init__.py` | `tests/test_imports.py` |
+| **Episodes Package Scaffold** | IMPLEMENTED | `src/cortex_v1/core/episodes/__init__.py` | `tests/test_imports.py` |
+| **Timeline Package Scaffold** | IMPLEMENTED | `src/cortex_v1/core/timeline/__init__.py` | `tests/test_imports.py` |
+| **Self-Monitoring Package Scaffold** | IMPLEMENTED | `src/cortex_v1/core/selfmon/__init__.py` | `tests/test_imports.py` |
+| **Phase 2 Surface Inventory** | IMPLEMENTED | `docs/PHASE2_SURFACE.md` | `tests/test_phase2_surface_doc.py` |
+| **Architecture Decision Records** | IMPLEMENTED | `docs/adr/ADR-016` to `ADR-019` | - |
+
+#### Key facts
+- Phase 2 exit gate verified 100% green: 280 unit/e2e tests passed, 5 live integration tests passed, 88% statement coverage, 55 clean source files.
+- `docs/PHASE2_SURFACE.md` comprehensively catalogs all public symbols across `core.events` and `core.detection` with file and line numbers.
+- `tests/test_phase2_surface_doc.py` enforces that `PHASE2_SURFACE.md` remains in sync with `core.events.__all__` and `core.detection.__all__`.
+- Four Phase 3 ADRs recorded: ADR-016 (SQLite & Concurrency), ADR-017 (Episodes & Lifecycle), ADR-018 (Retention & Integrity), and ADR-019 (Self-Monitoring & Recursion Guard).
+- `storage` pytest marker registered in `pyproject.toml`.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 59 source files
+pytest -q --cov=cortex_v1 → 281 passed, 5 deselected in 16.20s, 88% coverage
+pytest -m integration -v  → 5 passed, 281 deselected in 11.20s
+```
+
+---
+
 ## Phase 2 Milestone: COMPLETE (v0.2.0)
 All Phase 2 tasks (P2.0–P2.8) are complete, passing all unit, integration, and lint gates with 88% test coverage across 55 source files.
 

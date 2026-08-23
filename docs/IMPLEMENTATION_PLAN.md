@@ -138,9 +138,91 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
 
 ---
 
-## Out of Scope for Phase 2
-- SQLite persistence, episodes, timeline query API.
-- Self-monitoring recursion guard, TUI, HTTP API.
-- Any AI/LLM/reasoning, recommendations, actions.
-- ETW/native adapters, process-tree reconstruction, GPU.
+## Phase 3 — Memory: Episodes, Timeline & Replay (v0.3.0)
+
+### P3.0 — Phase 2 Exit-Gate Verification, Surface Inventory & Scaffolding `[COMPLETED]`
+- **Scope**: Verify Phase 2 exit gate, capture verbatim surface inventory in `PHASE2_SURFACE.md`, create storage/episodes/timeline/selfmon packages, and establish Phase 3 ADRs.
+- **Deliverables**:
+  - `src/cortex_v1/core/storage/__init__.py`, `core/episodes/__init__.py`, `core/timeline/__init__.py`, `core/selfmon/__init__.py`.
+  - `docs/PHASE2_SURFACE.md`.
+  - `docs/adr/ADR-016-sqlite-persistence-and-concurrency.md` to `ADR-019-self-monitoring-and-recursion-guard.md`.
+  - `tests/test_phase2_surface_doc.py`.
+
+### P3.1 — Storage Contracts, Time Format, Schema v1, Migration Runner `[NEXT]`
+- **Scope**: Database schema, fixed-width UTC microsecond text format, schema v1 DDL, checksummed idempotent migrations.
+- **Deliverables**:
+  - `core/storage/contracts.py`, `core/storage/timeformat.py`, `core/storage/migrator.py`.
+  - `core/storage/migrations/0001_initial.sql`.
+  - `core/configuration.py` (additive `StorageConfig`).
+  - Tests: `test_storage_timeformat.py`, `test_storage_schema.py`, `test_storage_migrator.py`.
+
+### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[PENDING]`
+- **Scope**: Thread-isolated single writer with bounded queue, thread-bound read connection pool, runtime thread-affinity guard, WAL pragmas, and degraded mode spill buffer.
+- **Deliverables**:
+  - `core/storage/engine.py`, `core/storage/pool.py`, `core/storage/degraded.py`.
+  - Tests: `test_storage_engine.py`, `test_storage_pool.py`, `test_storage_degraded.py`.
+
+### P3.3 — Write Repositories: Capabilities, Observations, Events, Detections, Evidence Links & Runner Wiring `[PENDING]`
+- **Scope**: Typed write repositories for all Cortex domain records; additive Phase 2 runner detection sink wiring.
+- **Deliverables**:
+  - `core/storage/repositories/`: `capabilities.py`, `observations.py`, `events.py`, `detections.py`, `health.py`.
+  - Tests: `test_repo_*.py`.
+
+### P3.4 — Retention, Rollup, Compaction & Evidence Integrity Guards `[PENDING]`
+- **Scope**: Class-based retention pruning, raw-to-rollup observation compaction, minimum row floors, batch bounds, and non-cascade evidence reference guards.
+- **Deliverables**:
+  - `core/storage/retention.py`, `core/storage/compaction.py`.
+  - Tests: `test_storage_retention.py`, `test_storage_compaction.py`.
+
+### P3.5 — Episode Contracts, Correlation Keys & The Episode State Machine `[PENDING]`
+- **Scope**: Episode domain contracts, deterministic identity-derived correlation keys, and transition state machine.
+- **Deliverables**:
+  - `core/episodes/contracts.py`, `core/episodes/keys.py`, `core/episodes/state_machine.py`.
+  - Tests: `test_episode_contracts.py`, `test_episode_keys.py`, `test_episode_state_machine.py`.
+
+### P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository `[PENDING]`
+- **Scope**: Active episode engine tracking, structural identity-overlap merging, inactivity/duration timeouts, crash restart recovery, and episode persistence.
+- **Deliverables**:
+  - `core/episodes/engine.py`, `core/storage/repositories/episodes.py`.
+  - Tests: `test_episode_engine.py`, `test_repo_episodes.py`.
+
+### P3.7 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[PENDING]`
+- **Scope**: Query engine over stored events/detections/episodes with total ordering, keyset pagination, and three-valued coverage resolution.
+- **Deliverables**:
+  - `core/timeline/contracts.py`, `core/timeline/engine.py`.
+  - Tests: `test_timeline_query.py`.
+
+### P3.8 — Deterministic Replay Harness Over Stored Evidence `[PENDING]`
+- **Scope**: Replay execution over persisted observation history asserting bit-for-bit event and detection reproduction.
+- **Deliverables**:
+  - `core/timeline/replay.py`.
+  - Tests: `test_stored_evidence_replay.py`.
+
+### P3.9 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[PENDING]`
+- **Scope**: CLI subcommands `cortex timeline`, `cortex episodes`, `cortex db verify/stats/export`.
+- **Deliverables**:
+  - `cli.py` (additive commands).
+  - Tests: `test_cli_phase3.py`.
+
+### P3.10 — Self-Monitoring & Recursion Guard `[PENDING]`
+- **Scope**: Cortex self-process resource tracking, pipeline recursion guard, and self-event isolation.
+- **Deliverables**:
+  - `core/adapters/self_metrics.py`, `core/selfmon/guard.py`.
+  - Tests: `test_selfmon_guard.py`.
+
+### P3.11 — Eight Golden Scenarios (T1–T8), Crash-Recovery Verification, Docs & Exit Gate `[PENDING]`
+- **Scope**: 8 end-to-end golden scenarios (T1–T8), power-cut crash recovery tests, updated user/architecture docs, and Phase 3 exit gate.
+- **Deliverables**:
+  - `tests/golden/phase3/` (8 fixtures), `tests/test_golden_phase3.py`.
+  - `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`.
+
+---
+
+## Out of Scope for Phase 3
+- Textual TUI / HTTP loopback API.
+- Any AI, LLM, model provider, or reasoning engine (P4.1 NullReasoner).
+- Recommendations / autonomous actions.
+- ETW or native OS kernel drivers.
+- Process-tree reconstruction / GPU telemetry.
 - Packet payload capture (permanently forbidden).
+- Multi-process writers / cross-machine synchronization.

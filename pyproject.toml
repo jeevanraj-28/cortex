@@ -29,6 +29,7 @@ cortex = "cortex_v1.cli:main"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: marks tests that require real system interaction (deselect with '-m \"not integration\"')",
+    "storage: marks tests that interact with SQLite persistence databases under tmp_path",
 ]
 addopts = "-m 'not integration'"
 
