@@ -162,6 +162,28 @@ pytest -q --cov=cortex_v1 → 258 passed, 5 deselected in 14.62s, 88% coverage
 pytest -m integration -v  → 5 passed, 258 deselected in 9.45s
 ```
 
+### P2.6 — Alert-Storm Suppression `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **AlertStormSuppressor** | IMPLEMENTED | `src/cortex_v1/core/detection/suppression.py` | `tests/test_suppression.py` |
+| **Detection Package Exports** | UPDATED | `src/cortex_v1/core/detection/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- `AlertStormSuppressor`: implements `DetectionSuppressor` protocol.
+- First alert for key `(rule_id, scope_key)` is admitted immediately with `recurrence_count=1`.
+- Repeated alerts within `cooldown_seconds` are collapsed without alert storms; updates `last_seen_utc = max(...)`, increments `recurrence_count`, and accumulates unique evidence up to `max_evidence_per_scope` (marking `evidence_truncated=True` if exceeded).
+- `flush_expired(now_utc)`: emits a summary `Detection` carrying the final recurrence count and cumulative evidence once the cooldown interval expires.
+- Scope-isolated and bounded with LRU capacity management (`max_scopes=1000`).
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 53 source files
+pytest -q --cov=cortex_v1 → 264 passed, 5 deselected in 14.59s, 88% coverage
+pytest -m integration -v  → 5 passed, 264 deselected in 10.06s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths

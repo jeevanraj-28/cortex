@@ -111,13 +111,13 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/detection/rules/`: 6 rule modules + `__init__.py`.
   - Tests: `test_rule_*.py` (one per rule).
 
-### P2.6 — Alert-Storm Suppression `[NEXT]`
+### P2.6 — Alert-Storm Suppression `[COMPLETED]`
 - **Scope**: Duplicate suppression preserving recurrence counts.
 - **Deliverables**:
   - `core/detection/suppression.py`.
   - Tests: `test_suppression.py`.
 
-### P2.7 — Language Discipline Lint `[PENDING]`
+### P2.7 — Language Discipline Lint `[NEXT]`
 - **Scope**: Automated test enforcing forbidden vocabulary in detection code.
 - **Deliverables**:
   - `tests/test_lint_language_discipline.py`.
