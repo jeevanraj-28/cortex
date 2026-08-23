@@ -749,13 +749,30 @@ pytest -m storage -v      → 50 passed, 317 deselected in 18.08s
 - `Episode` dataclass with `__post_init__` enforcing `len(missing_evidence) >= 1` (sampling observers cannot claim omniscience), exact count vs retained list bounds, deterministic actor sorting by `(kind, identity)`, strict UTC timezone-awareness on all datetimes, and state/lifecycle coherence.
 - `derive_correlation_key` maps all 7 `EventType` variants deterministically based strictly on identity (including process create time to protect against Windows PID reuse) with zero timestamp inspection.
 
+### P3.6 — Episode Engine: Open, Extend, Merge, Close, Timeout, Capacity `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **EpisodeConfig** | IMPLEMENTED | `src/cortex_v1/core/configuration.py` | (config invariants via engine tests) |
+| **EpisodeEngine** | IMPLEMENTED | `src/cortex_v1/core/episodes/engine.py` | `tests/test_episode_engine.py`, `tests/test_episode_merge.py` |
+| **generate_summary** | IMPLEMENTED | `src/cortex_v1/core/episodes/summary.py` | `tests/test_episode_summary.py` |
+| **Episodes Package Exports** | UPDATED | `src/cortex_v1/core/episodes/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Open-episode map bounded at `max_open_episodes`; capacity close uses total order `(last_activity_at_utc, episode_id)` for deterministic eviction.
+- Quiescence (`QUIESCENCE` after `max_gap_seconds`), max-duration (`MAX_DURATION` split with `continues_from_episode_id`), and actor-terminal grace (`ACTOR_TERMINAL` after `terminal_grace_seconds`) are fully implemented.
+- Merge requires shared actor identity (`actor_identities` set overlap); temporal proximity alone never merges. Transitive merge depth capped at `max_merge_depth`.
+- Process identity always `pid:{pid}@{create_time:.6f}` — never a bare PID, making PID-reuse collisions impossible.
+- Summary is template-only, max 200 chars, forbidden-vocabulary free.
+
 #### Verification Output
 ```text
 ruff check .  → All checks passed!
-mypy src      → Success: no issues found in 80 source files
-pytest -q --cov=cortex_v1 → 382 passed, 5 deselected in 34.83s, 88% coverage
-pytest -m integration -v  → 5 passed, 382 deselected in 11.27s
-pytest -m storage -v      → 50 passed, 337 deselected in 16.65s
+mypy src      → Success: no issues found in 82 source files
+pytest -q --cov=cortex_v1 → 409 passed, 5 deselected in 34.81s (88% coverage)
+pytest -m integration -v  → 5 passed, 409 deselected in 12.57s
+pytest -m storage -v      → 50 passed, 364 deselected in 15.44s
 ```
+
 
 

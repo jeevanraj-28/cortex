@@ -51,11 +51,67 @@ class RetentionConfig:
             )
 
 
+@dataclass(frozen=True, slots=True)
+class EpisodeConfig:
+    """Configuration for the in-memory episode grouping engine.
+
+    All duration fields are in seconds. Defaults follow §F.11.
+    """
+
+    max_gap_seconds: float = 120.0
+    """Silence gap after which a QUIESCENCE close fires.
+    Unit: seconds. Range: (0.0, ∞).
+    """
+
+    max_duration_seconds: float = 1800.0
+    """Maximum episode wall time before a MAX_DURATION split fires, opening a successor.
+    Unit: seconds. Range: (0.0, ∞).
+    """
+
+    terminal_grace_seconds: float = 5.0
+    """Grace window after an ACTOR_TERMINAL event before the episode closes.
+    Trailing events within this window land in the correct episode, not a new one.
+    Unit: seconds. Range: [0.0, ∞).
+    """
+
+    max_open_episodes: int = 512
+    """Hard cap on the number of simultaneously open episodes.
+    When at capacity, the oldest-by-last_activity episode is CAPACITY-closed.
+    Unit: count. Range: [1, ∞).
+    """
+
+    max_event_ids_per_episode: int = 500
+    """Maximum number of event IDs stored per episode (tail-trimmed; event_count remains exact).
+    Unit: count. Range: [1, ∞).
+    """
+
+    max_merge_depth: int = 4
+    """Maximum number of transitive merges per ingest call.
+    When exceeded, merge_depth_exceeded is incremented and further merges stop.
+    Unit: count. Range: [0, ∞).
+    """
+
+    def __post_init__(self) -> None:
+        if self.max_gap_seconds <= 0:
+            raise ValueError("max_gap_seconds must be > 0")
+        if self.max_duration_seconds <= 0:
+            raise ValueError("max_duration_seconds must be > 0")
+        if self.terminal_grace_seconds < 0:
+            raise ValueError("terminal_grace_seconds must be >= 0")
+        if self.max_open_episodes < 1:
+            raise ValueError("max_open_episodes must be >= 1")
+        if self.max_event_ids_per_episode < 1:
+            raise ValueError("max_event_ids_per_episode must be >= 1")
+        if self.max_merge_depth < 0:
+            raise ValueError("max_merge_depth must be >= 0")
+
+
 @dataclass
 class AppConfiguration:
     """Production configuration system for Cortex v1.0."""
 
     name: str = "cortex-v1"
+
     version: str = "1.0.0"
     environment: str = "production"
     debug: bool = False

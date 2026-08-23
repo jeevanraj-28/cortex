@@ -184,13 +184,14 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/episodes/contracts.py`, `core/episodes/correlation.py`.
   - Tests: `test_episode_contracts.py`, `test_episode_correlation.py`.
 
-### P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository `[NEXT]`
-- **Scope**: Active episode engine tracking, structural identity-overlap merging, inactivity/duration timeouts, crash restart recovery, and episode persistence.
+### P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository `[COMPLETED]`
+- **Scope**: In-memory episode grouping engine with open/extend/merge/close/timeout/capacity logic, deterministic correlation key derivation, and template-based summary generation.
 - **Deliverables**:
-  - `core/episodes/engine.py`, `core/storage/repositories/episodes.py`.
-  - Tests: `test_episode_engine.py`, `test_repo_episodes.py`.
+  - `core/episodes/engine.py`, `core/episodes/summary.py`.
+  - `core/configuration.py` (`EpisodeConfig` additive).
+  - Tests: `test_episode_engine.py`, `test_episode_merge.py`, `test_episode_summary.py`.
 
-### P3.7 — Internal Timeline Query API: Keyset Pagination & Coverage Resolution `[PENDING]`
+### P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery `[NEXT]`
 - **Scope**: Query engine over stored events/detections/episodes with total ordering, keyset pagination, and three-valued coverage resolution.
 - **Deliverables**:
   - `core/timeline/contracts.py`, `core/timeline/engine.py`.

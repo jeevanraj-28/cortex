@@ -2,39 +2,42 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.5 — Episode Contracts & Correlation Keys `[COMPLETED]`
+- **Task**: P3.6 — Episode Engine `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Episode Contracts (`core/episodes/contracts.py`)**:
-   - Enums: `EpisodeState` (`OPEN`, `CLOSED`, `TIMED_OUT`, `MERGED`), `EpisodeCloseReason` (`QUIESCENCE`, `MAX_DURATION`, `ACTOR_TERMINAL`, `MERGED`, `CAPACITY`, `PROCESS_RESTART`, `SHUTDOWN`), `CorrelationKind` (`ACTOR`, `RESOURCE`, `SYSTEM`).
-   - `CorrelationKey`: Dataclass with `kind: CorrelationKind` and `identity: str`, `as_text() -> f"{kind.value}:{identity}"`.
-   - `Episode`: Immutable dataclass with rigorous `__post_init__` validation:
-     - Invariant: `len(missing_evidence) >= 1` (sampling observers cannot claim omniscience).
-     - Strict lifecycle states and close reason requirements (`OPEN`, `CLOSED`, `TIMED_OUT`, `MERGED`).
-     - Exact `event_count >= len(event_ids)` and `detection_count >= len(detection_ids)`.
-     - Deterministic actor sorting by `(kind.value, identity)`.
-     - Strict timezone-aware UTC datetime validation and chronological bounds.
-     - Summary character limit $\le 200$.
-2. **Correlation Key Derivation (`core/episodes/correlation.py`)**:
-   - `derive_correlation_key(event: Event) -> CorrelationKey`:
-     - Maps all 7 `EventType` variants deterministically based strictly on identity without inspecting timestamps.
-     - Process identity includes `create_time_epoch` to guarantee collision immunity against Windows PID reuse.
-     - Fallback attribution on network events gracefully falls back to resource key.
-3. **Episodes Package Exports (`core/episodes/__init__.py`)**:
-   - Exported `EpisodeState`, `EpisodeCloseReason`, `CorrelationKind`, `CorrelationKey`, `Episode`, `derive_correlation_key`.
+1. **EpisodeConfig (`core/configuration.py`)** — additive frozen dataclass with 6 fields (all defaulted per §F.11):
+   - `max_gap_seconds=120.0`, `max_duration_seconds=1800.0`, `terminal_grace_seconds=5.0`, `max_open_episodes=512`, `max_event_ids_per_episode=500`, `max_merge_depth=4`
+   - `__post_init__` validations for all bounds.
+
+2. **EpisodeEngine (`core/episodes/engine.py`)** — in-memory episode grouping with:
+   - **Open / Extend**: first event opens, events within `max_gap_seconds` extend.
+   - **Gap close**: event arriving after `max_gap_seconds` of silence closes the old episode (QUIESCENCE) and opens a new one.
+   - **Max-duration split**: `MAX_DURATION` close + successor opened with `continues_from_episode_id` set.
+   - **Actor-terminal grace**: PROCESS_EXITED starts a `terminal_grace_seconds` timer; ACTOR_TERMINAL fires on `tick()`.
+   - **Capacity eviction**: when `len(_open) >= max_open_episodes`, oldest by `(last_activity_at_utc, episode_id)` is CAPACITY-closed with `Completeness.DEGRADED` and the change is returned in `ingest()`.
+   - **Merge anti-rule**: ONLY shared `actor_identities` set overlap triggers merge eligibility. Time overlap alone never merges.
+   - **PID-reuse protection**: actor identity always `pid:{pid}@{create_time:.6f}`.
+   - **Deterministic total ordering**: all sorts end in `episode_id` (UUID string).
+   - **Counters**: `episodes_opened`, `episodes_closed_by_quiescence`, `episodes_closed_by_max_duration`, `episodes_closed_by_actor_terminal`, `episodes_closed_by_capacity`, `episodes_merged`, `merge_depth_exceeded`.
+
+3. **generate_summary (`core/episodes/summary.py`)** — pure template, zero causal vocabulary, always ≤ 200 chars, deterministic.
+
+4. **episodes/__init__.py** — updated to export all P3.5 + P3.6 symbols.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/episodes/contracts.py`
-- `src/cortex_v1/core/episodes/correlation.py`
-- `tests/test_episode_contracts.py`
-- `tests/test_episode_correlation.py`
+- `src/cortex_v1/core/episodes/engine.py`
+- `src/cortex_v1/core/episodes/summary.py`
+- `tests/test_episode_engine.py`
+- `tests/test_episode_merge.py`
+- `tests/test_episode_summary.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/core/episodes/__init__.py` (exported P3.5 symbols)
+- `src/cortex_v1/core/configuration.py` (additive `EpisodeConfig`)
+- `src/cortex_v1/core/episodes/__init__.py` (new exports)
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -42,10 +45,17 @@
 ---
 
 ## GATE STATUS
-- ruff: PASS · mypy: PASS (80 source files) · unit: PASS (382 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (50 passed)
-- Total tests collected: 387 (382 unit/e2e/storage, 5 integration).
+- ruff: PASS · mypy: PASS (82 source files) · unit: PASS (409 passed, 88% cov) · integration: PASS (5 passed) · storage: PASS (50 passed)
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-P3.6 — Episode Engine: Merge, Timeout, Restart Recovery, Capacity & Linkage Repository
+P3.7 — Episode Persistence, Event and Detection Linkage, Restart Recovery
+
+**FILES I MAY TOUCH (P3.7):**
+- `src/cortex_v1/core/storage/repositories/episodes.py` [NEW]
+- `src/cortex_v1/core/episodes/recovery.py` [NEW]
+- `tests/test_repo_episodes.py` [NEW]
+- `tests/test_episode_recovery.py` [NEW]
+
+**SPEC:** §F.7.6 and §F.11.6.
