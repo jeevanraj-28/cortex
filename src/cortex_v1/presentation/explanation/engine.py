@@ -10,8 +10,10 @@ from cortex_v1.presentation.contracts import (
     EpistemicLevel,
     EvidenceChip,
     Explanation,
+    MissingReason,
     ReferenceResolution,
 )
+from cortex_v1.presentation.epistemics import PolicyContext, apply_policy
 from cortex_v1.presentation.explanation.correlation import (
     CorrelatableFact,
     correlate_facts,
@@ -135,7 +137,7 @@ class NullReasonerEngine:
         exp_uuid = uuid.uuid5(_CORTEX_NAMESPACE, raw_key)
         explanation_id = f"exp-{exp_uuid.hex[:12]}"
 
-        return Explanation(
+        candidate_explanation = Explanation(
             explanation_id=explanation_id,
             engine_id="null_reasoner",
             engine_version="1",
@@ -155,3 +157,19 @@ class NullReasonerEngine:
             coverage=banner,
             generated_from_now_utc=now_utc,
         )
+
+        # 8. Apply Policy with Hard Caps and Downgrade-Only Invariant
+        kinds = {c.kind for c in chips}
+        policy_context = PolicyContext(
+            has_unattributed_core_fact=len(missing_attributions) > 0,
+            has_unavailable_capability=any(
+                m[1] == MissingReason.CAPABILITY_UNAVAILABLE for m in missing_evidence
+            ),
+            is_coverage_partial_or_clamped=banner.partial or banner.clamped,
+            evidence_kinds_count=len(kinds) if kinds else 0,
+            has_stated_alternatives=False,
+            is_recurrence_unknown=rec_level == EpistemicLevel.INSUFFICIENT,
+        )
+
+        return apply_policy(candidate_explanation, policy_context)
+

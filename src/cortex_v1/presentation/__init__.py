@@ -15,6 +15,13 @@ from cortex_v1.presentation.contracts import (
     Quantity,
     ReferenceResolution,
 )
+from cortex_v1.presentation.epistemics import (
+    ConfidenceBand,
+    PolicyContext,
+    apply_policy,
+    calculate_rubric_score,
+    score_to_confidence_band,
+)
 from cortex_v1.presentation.formatting import format_quantity
 from cortex_v1.presentation.sanitize import sanitize_display
 from cortex_v1.presentation.templates import (
@@ -34,6 +41,11 @@ __all__ = [
     "CoverageBanner",
     "Explanation",
     "PanelState",
+    "ConfidenceBand",
+    "PolicyContext",
+    "apply_policy",
+    "calculate_rubric_score",
+    "score_to_confidence_band",
     "format_quantity",
     "sanitize_display",
     "TemplateId",
@@ -41,4 +53,5 @@ __all__ = [
     "TEMPLATES",
     "render_template",
 ]
+
 

@@ -1012,6 +1012,39 @@ pytest -m integration -v  → 5 passed, 526 deselected in 11.30s
 pytest -m storage -v      → 82 passed, 449 deselected in 19.55s
 ```
 
+### P4.3 — Epistemic Policy Engine, Rubric & Degradation `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Confidence Band Enum** | IMPLEMENTED | `src/cortex_v1/presentation/epistemics.py` | `tests/test_epistemics.py` |
+| **Confidence Rubric Scoring (0..15)** | IMPLEMENTED | `src/cortex_v1/presentation/epistemics.py` | `tests/test_epistemics.py` |
+| **Hard Caps & Policy Engine** | IMPLEMENTED | `src/cortex_v1/presentation/epistemics.py` | `tests/test_epistemics.py` |
+| **NullReasoner Policy Integration** | INTEGRATED | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_explanation_engine.py` |
+
+#### Key facts
+- Rubric scoring: 5 sub-scores ($0..3$ each) summing to $0..15$, mapped to ordinal bands (`none`: 0–3, `low`: 4–7, `medium`: 8–11, `high`: 12–15).
+- Hard caps:
+  - `CAP_NO_ATTRIBUTION`: Missing attribution caps level to $\le \text{CORRELATED}$ and band to $\le \text{LOW}$.
+  - `CAP_CAPABILITY`: Unavailable capability caps band to $\le \text{LOW}$.
+  - `CAP_COVERAGE`: Partial or clamped coverage caps band to $\le \text{MEDIUM}$.
+  - `CAP_SINGLE_SOURCE`: Single evidence source kind caps level to $\le \text{OBSERVED}$.
+  - `CAP_NO_ALTERNATIVE`: Unstated alternatives caps `HYPOTHESIZED` to $\text{CORRELATED}$.
+  - `CAP_TRUNCATED`: $> 10\%$ event truncation caps band to $\le \text{LOW}$.
+  - `CAP_RECURRENCE_UNKNOWN`: Unknown recurrence caps band to $\le \text{MEDIUM}$.
+  - `CAP_CONCLUSION_FORBIDDEN`: Rejects `CONCLUDED` outcome with `ValueError`.
+- Downgrade-only invariant: Property test verifies `apply_policy()` can only lower or keep level and confidence, never raise.
+- Honest degradation: When confidence band is `none` or score $\le 3$, outcome becomes `INSUFFICIENT` and all actor labels are stripped.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 110 source files
+pytest -q --cov=cortex_v1 → 536 passed, 5 deselected in 45.28s (86% coverage)
+pytest -m integration -v  → 5 passed, 536 deselected in 11.19s
+pytest -m storage -v      → 82 passed, 459 deselected in 23.05s
+```
+
+
 
 
 

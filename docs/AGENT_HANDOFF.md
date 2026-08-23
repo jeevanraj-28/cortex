@@ -2,49 +2,43 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 4 (The Product Surface — v0.4.0)
-- **Task**: P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core `[COMPLETED]`
+- **Task**: P4.3 — Epistemic Policy Engine, Rubric & Degradation `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Scope Validation & Clamping (`src/cortex_v1/presentation/explanation/scope.py`)**:
-   - `RangeScope` & `EpisodeScope`: validates `to_utc > from_utc`, limits duration to `max_range_seconds`, clamps to retained storage window, and sets `CoverageBanner.clamped` and `partial`.
+1. **Confidence Rubric Scoring (`src/cortex_v1/presentation/epistemics.py`)**:
+   - 5 integer sub-scores (0..3 each) summing to 0..15: `evidence_breadth`, `temporal_tightness`, `recurrence`, `coverage_completeness`, `capability_completeness`.
+   - Ordinal confidence bands: `none` (0–3), `low` (4–7), `medium` (8–11), `high` (12–15).
+   - Zero percentage, float, or ratio confidence values anywhere in output.
 
-2. **Fact Extraction & Total Ordering (`src/cortex_v1/presentation/explanation/facts.py`)**:
-   - `extract_facts()`: emits `Claim` at `EpistemicLevel.OBSERVED` across 7 fixed categories, ordered by `(category ASC, occurred_at_utc ASC, item_id ASC)`. Tracks missing attribution for CPU/metric events.
+2. **Hard Caps Table (`src/cortex_v1/presentation/epistemics.py`)**:
+   - `CAP_NO_ATTRIBUTION`: any core fact lacking actor attribution caps level to <= CORRELATED and band to <= low.
+   - `CAP_CAPABILITY`: unavailable capability caps band to <= low.
+   - `CAP_COVERAGE`: partial or clamped coverage caps band to <= medium.
+   - `CAP_SINGLE_SOURCE`: single evidence source kind caps level to <= OBSERVED.
+   - `CAP_NO_ALTERNATIVE`: unstated alternatives caps HYPOTHESIZED to CORRELATED.
+   - `CAP_TRUNCATED`: > 10% event truncation caps band to <= low.
+   - `CAP_RECURRENCE_UNKNOWN`: unknown recurrence caps band to <= medium.
+   - `CAP_CONCLUSION_FORBIDDEN`: rejects CONCLUDED outcome with ValueError.
 
-3. **Integer-Scored Correlation (`src/cortex_v1/presentation/explanation/correlation.py`)**:
-   - `score_correlation_pair()` & `correlate_facts()`: integer points (0..12) based on actor identity (pid + start time) or resource identity, temporal proximity (<=2s -> 3, <=10s -> 2, <=60s -> 1), direction clarity, recurrence, and data quality. Time proximity alone never correlates.
-   - Deterministic `correlation_id` via UUID5.
-   - Total ordering: `(score DESC, first_seen_utc ASC, correlation_id ASC)`.
+3. **Downgrade-Only Policy Application**:
+   - `apply_policy()`: enforces that policy application can only lower or keep level and confidence band, never raise.
+   - Invariant: score <= 3 or band NONE forces level INSUFFICIENT and strips all actor labels from claims.
 
-4. **Three-Valued Recurrence Evaluation (`src/cortex_v1/presentation/explanation/recurrence.py`)**:
-   - `evaluate_recurrence()`: returns `R_SEEN_BEFORE` (count >= 1), `R_NOT_SEEN_IN_WINDOW` (0 found, window covers lookback), or `R_UNKNOWN_NOT_RETAINED` (0 found, window inadequate).
-
-5. **Missing Evidence Derivation (`src/cortex_v1/presentation/explanation/missing.py`)**:
-   - `derive_missing_evidence()`: systematic derivation from unavailable capabilities, missing attribution, pruned references, coverage clamping, truncation, and sampling resolution. Emits `M_NONE_IDENTIFIED_BY_DESIGN` fallback.
-
-6. **NullReasoner Engine (`src/cortex_v1/presentation/explanation/engine.py`)**:
-   - `NullReasonerEngine`: pure function of `(scope, candidates, earliest_retained, latest_retained, similar_count, now_utc)`. Performs zero writes, zero live adapter calls, and zero bus publishes.
+4. **NullReasoner Policy Integration (`src/cortex_v1/presentation/explanation/engine.py`)**:
+   - Integrated `PolicyContext` construction and `apply_policy()` directly into `NullReasonerEngine.explain_candidates()`.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/presentation/explanation/__init__.py`
-- `src/cortex_v1/presentation/explanation/scope.py`
-- `src/cortex_v1/presentation/explanation/facts.py`
-- `src/cortex_v1/presentation/explanation/correlation.py`
-- `src/cortex_v1/presentation/explanation/recurrence.py`
-- `src/cortex_v1/presentation/explanation/missing.py`
-- `src/cortex_v1/presentation/explanation/engine.py`
-- `tests/test_explanation_scope.py`
-- `tests/test_explanation_facts.py`
-- `tests/test_explanation_correlation.py`
-- `tests/test_explanation_recurrence.py`
-- `tests/test_explanation_engine.py`
+- `src/cortex_v1/presentation/epistemics.py`
+- `tests/test_epistemics.py`
 
 ## FILES MODIFIED
-- `src/cortex_v1/presentation/templates.py`
+- `src/cortex_v1/presentation/__init__.py`
+- `src/cortex_v1/presentation/explanation/engine.py`
+- `tests/test_rollup.py`
 - `docs/IMPLEMENTATION_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/AGENT_HANDOFF.md`
@@ -53,13 +47,13 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (109 source files)
-- unit & coverage: PASS (526 passed, 86% cov)
+- mypy: PASS (110 source files)
+- unit & coverage: PASS (536 passed, 86% cov)
 - integration: PASS (5 passed)
 - storage: PASS (82 passed)
 
 ---
 
 ## NEXT TASK
-- **P4.3 — Epistemic Policy Engine, Rubric & Degradation `[NEXT]`**
-  - Scope: `src/cortex_v1/presentation/epistemics.py` (5 sub-score rubric $0..15$, hard caps, downgrade-only invariant, `CONCLUDED` unreachable guard, and `INSUFFICIENT_EVIDENCE` fallback).
+- **P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[NEXT]`**
+  - Scope: Golden fixtures (U1–U4, U7) under `tests/golden/phase4/`, asserting `INSUFFICIENT_EVIDENCE` for unattributed CPU spikes (naming no cause/actor), epistemic badges, and byte-frozen output.

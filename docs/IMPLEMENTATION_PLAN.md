@@ -250,18 +250,17 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `presentation/explanation/scope.py`, `facts.py`, `correlation.py`, `recurrence.py`, `missing.py`, `engine.py`.
   - Tests: `test_explanation_scope.py`, `test_explanation_facts.py`, `test_explanation_correlation.py`, `test_explanation_recurrence.py`, `test_explanation_engine.py`.
 
-### P4.3 — Epistemic Policy Engine, Rubric & Degradation `[NEXT]`
-- **Scope**: Epistemic level derivation with hard caps, confidence rubric scoring, downgrade-only rule, and unreachable `CONCLUDED`.
+### P4.3 — Epistemic Policy Engine, Rubric & Degradation `[COMPLETED]`
+- **Scope**: Epistemic level derivation with hard caps, confidence rubric scoring (0..15), downgrade-only rule, and unreachable `CONCLUDED`.
 - **Deliverables**:
-  - `presentation/explanation/policy.py`, `rubric.py`.
-  - Tests: `test_epistemic_policy.py`, `test_confidence_rubric.py`.
+  - `presentation/epistemics.py`.
+  - Tests: `test_epistemics.py`.
 
-
-### P4.4 — View Model Assemblers & Panel State Machine
-- **Scope**: Pure view model builders for all panels and 7-state panel machine (`EMPTY`, `LOADING`, `LIVE`, `STALE`, `DEGRADED`, `ERROR`, `UNAVAILABLE`).
+### P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[NEXT]`
+- **Scope**: Deterministic test fixtures (U1–U4, U7) under `tests/golden/phase4/`, asserting `INSUFFICIENT_EVIDENCE` for unattributed CPU spikes (naming no cause/actor), epistemic badges, and byte-frozen output.
 - **Deliverables**:
-  - `presentation/models/**`, `presentation/panel_state.py`, `presentation/builders/**`.
-  - Tests: `test_panel_state_machine.py`, `test_view_builders.py`.
+  - `tests/golden/phase4/**`, `tests/test_golden_explanations.py`, `tests/fixtures/db_builder.py`.
+
 
 ### P4.5 — Operator CLI Surface: Product Commands & Honesty Banners
 - **Scope**: CLI commands `capabilities`, `observers`, `explain`, `export`, and retention coverage banners.

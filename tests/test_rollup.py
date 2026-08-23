@@ -40,6 +40,8 @@ def test_rollup_preserves_count_min_max_and_marks_derived_fields(tmp_path: pathl
         now_utc=datetime(2026, 8, 23, 12, 1, 0, tzinfo=UTC),
     )
 
+    engine.stop(timeout_seconds=2.0)
+
     conn = sqlite3.connect(db_file)
     row = conn.execute(
         "SELECT sample_count, available_count, min, max, sum FROM observation_rollups WHERE observer_id='cpu_observer' AND metric_name='percent';"
@@ -51,7 +53,6 @@ def test_rollup_preserves_count_min_max_and_marks_derived_fields(tmp_path: pathl
     assert row[3] == 30.0
     assert row[4] == 60.0
     conn.close()
-    engine.stop(timeout_seconds=2.0)
 
 
 @pytest.mark.storage
@@ -78,6 +79,8 @@ def test_rollup_never_invents_a_value_for_an_unavailable_sample(tmp_path: pathli
         now_utc=datetime(2026, 8, 23, 12, 1, 0, tzinfo=UTC),
     )
 
+    engine.stop(timeout_seconds=2.0)
+
     conn = sqlite3.connect(db_file)
     row = conn.execute(
         "SELECT sample_count, available_count, min, max, sum FROM observation_rollups WHERE observer_id='cpu_observer';"
@@ -89,4 +92,4 @@ def test_rollup_never_invents_a_value_for_an_unavailable_sample(tmp_path: pathli
     assert row[3] is None
     assert row[4] is None
     conn.close()
-    engine.stop(timeout_seconds=2.0)
+
