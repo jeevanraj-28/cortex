@@ -877,6 +877,49 @@ pytest -m integration -v  → 5 passed, 464 deselected in 9.80s
 pytest -m storage -v      → 82 passed, 387 deselected in 19.79s
 ```
 
+### P3.11 — Wiring, Operator CLI, Golden Scenarios (T1–T8), Crash Recovery, Docs & Exit Gate `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Bootstrap Wiring** | EXTENDED | `src/cortex_v1/core/bootstrap.py` | `tests/test_bootstrap.py` |
+| **Operator CLI Surface** | EXTENDED | `src/cortex_v1/cli.py` | `tests/test_cli_phase3.py`, `tests/test_cli_phase2.py` |
+| **Crash Recovery & Restart** | IMPLEMENTED | `src/cortex_v1/core/episodes/recovery.py` | `tests/test_crash_recovery.py` |
+| **Golden Scenarios (T1–T8)** | IMPLEMENTED | `tests/golden/phase3/**` | `tests/test_golden_phase3.py` |
+| **Documentation** | UPDATED | `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md` | — |
+
+#### Key facts
+- Full operator CLI surface implemented with `--json` support across all commands:
+  - `cortex timeline`: Keyset pagination, actor/type filters, honesty banners.
+  - `cortex episodes` & `cortex episode <id>`: Query open/closed episodes, detail inspection with actor and evidence provenance.
+  - `cortex similar <id>`: Integer similarity scoring (0–100) and ordinal confidence bands (`WEAK`, `MODERATE`, `STRONG`).
+  - `cortex recurrence`: Three-valued honesty (`yes`, `no_within_retention`, `unknown_insufficient_coverage`).
+  - `cortex replay`: In-memory scenario files and stored SQLite database range replay with schema drift enforcement.
+  - `cortex db`: `stats`, `checkpoint`, `integrity-check`, and `prune` (with required `--confirm` for live passes).
+  - `cortex self`: Self-resource snapshot and ADR-012 budget fact evaluator.
+  - `cortex events` & `cortex detect`: Added `--source db,ring` (defaulting to `db`).
+  - `cortex status`: Additive `persistence` section preserving all pre-existing Phase 1 and 2 keys.
+- Crash recovery: Orphaned open episodes surviving ungraceful process terminations are identified on restart and force-closed with `close_reason = PROCESS_RESTART`, `completeness = DEGRADED`, and audit trail notes in `missing_evidence`.
+- 8 Golden Scenarios verified:
+  - T1: restart-integrity
+  - T2: episode-merge
+  - T3: no-false-merge
+  - T4: pid-reuse
+  - T5: retention-boundary
+  - T6: storage-degraded
+  - T7: replay-determinism
+  - T8: self-observation
+- Live Windows box execution verified (`cortex doctor`, `cortex status`, `cortex db stats`, `cortex self`, `cortex run --duration 6`).
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 94 source files
+pytest -q --cov=cortex_v1 → 480 passed, 5 deselected in 50.56s (86% coverage)
+pytest -m integration -v  → 5 passed, 480 deselected in 11.89s
+pytest -m storage -v      → 82 passed, 403 deselected in 29.30s
+```
+
+
 
 
 

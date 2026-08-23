@@ -1,81 +1,141 @@
-# Cortex v0.2.0 User & Operator Guide
+# Cortex v1.0 User & Operator Guide
 
-Cortex is a local-first, event-driven intelligence layer that observes system state, generates structured telemetry events across two bounded lanes, and evaluates transparent, evidence-linked detection rules.
+Cortex is a local-first, event-driven intelligence layer that observes system state, promotes structured telemetry events across two bounded lanes, evaluates transparent evidence-linked detection rules, correlates events into behavioral episodes, and provides a queryable timeline backed by SQLite with strict retention honesty.
 
 ---
 
 ## 1. Installation & Environment
 
-Run Cortex using the CLI entry point or python module:
+Run Cortex using the CLI entry point or Python module:
 ```bash
 cortex --help
 python -m cortex_v1.cli --help
 ```
 
+To run Cortex as a continuous daemon or for a fixed duration:
+```bash
+cortex run
+cortex run --duration 60
+```
+
 ---
 
-## 2. Core CLI Commands
+## 2. Core Operator CLI Commands
 
-### 2.1 Diagnostics & Health
-- **Check host capabilities and permissions**:
+### 2.1 Diagnostics, Health & Status
+- **Check host capabilities, permissions, and mechanisms**:
   ```bash
   cortex doctor
   cortex doctor --json
   ```
-- **Display scheduler and observer health**:
+- **Display scheduler, observer health, and persistence telemetry**:
   ```bash
   cortex status
   cortex status --json
   ```
 
-### 2.2 Event Stream Inspection (Phase 2)
-- **Tail recent promoted events**:
+### 2.2 Chronological Timeline Queries (§F.12)
+Query the chronological timeline with keyset pagination and retention coverage metadata:
+- **Range query with honesty banner**:
   ```bash
-  cortex events tail --count 20
-  cortex events tail --lane critical
-  cortex events tail --lane metric --json
+  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z
+  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --json
   ```
-- **View event bus and buffer telemetry**:
+- **Filter by actor or event type**:
   ```bash
-  cortex events stats
-  cortex events stats --json
+  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --actor "pid:1234@1700000000.000000"
+  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --type "process.started"
   ```
-
-### 2.3 Detection Engine & Alerts (Phase 2)
-- **Tail recent detections**:
+- **Keyset pagination**:
   ```bash
-  cortex detect tail --count 10
-  cortex detect tail --severity high
-  cortex detect tail --json
-  ```
-- **View detector and alert-storm suppressor statistics**:
-  ```bash
-  cortex detect stats
-  cortex detect stats --json
+  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --limit 20 --cursor "<cursor_token>"
   ```
 
-### 2.4 Deterministic Scenario Replay (Phase 2)
-- **Replay recorded golden scenarios**:
+### 2.3 Episode Correlation & Inspection (§F.11)
+- **List behavioral episodes**:
+  ```bash
+  cortex episodes
+  cortex episodes --state open
+  cortex episodes --state closed --since 2026-08-23T00:00:00Z --json
+  ```
+- **Inspect detailed episode evidence and provenance**:
+  ```bash
+  cortex episode <episode_id>
+  cortex episode <episode_id> --json
+  ```
+- **Find structurally similar episodes**:
+  ```bash
+  cortex similar <episode_id>
+  cortex similar <episode_id> --limit 5 --json
+  ```
+
+### 2.4 Pattern Recurrence (§F.12)
+- **Query three-valued recurrence answer (`yes`, `no_within_retention`, `unknown_insufficient_coverage`)**:
+  ```bash
+  cortex recurrence --rule rapid_spawn.v1 --scope "img:worker.exe"
+  cortex recurrence --rule rapid_spawn.v1 --scope "img:worker.exe" --json
+  ```
+
+### 2.5 Deterministic Replay (§F.13)
+- **In-memory scenario file replay**:
   ```bash
   cortex replay tests/golden/rapid_spawn.json
-  cortex replay tests/golden/cpu_spike.json --json
+  cortex replay tests/golden/rapid_spawn.json --json
+  ```
+- **Stored database evidence replay**:
+  ```bash
+  cortex replay --from 2026-08-23T10:00:00Z --to 2026-08-23T11:00:00Z
+  cortex replay --from 2026-08-23T10:00:00Z --to 2026-08-23T11:00:00Z --allow-schema-drift --json
+  ```
+
+### 2.6 Storage Database Maintenance (§F.7, §F.8)
+- **Display storage telemetry and row counts**:
+  ```bash
+  cortex db stats
+  cortex db stats --json
+  ```
+- **Perform WAL checkpoint**:
+  ```bash
+  cortex db checkpoint
+  cortex db checkpoint --json
+  ```
+- **Run SQLite integrity check**:
+  ```bash
+  cortex db integrity-check
+  cortex db integrity-check --json
+  ```
+- **Prune expired data according to retention policy**:
+  ```bash
+  cortex db prune --dry-run
+  cortex db prune --confirm
+  ```
+
+### 2.7 Internal Resource & Budget Telemetry (§F.14, ADR-012)
+- **Display self-resource consumption against ADR-012 budget (<0.5% CPU, <45MB RSS)**:
+  ```bash
+  cortex self
+  cortex self --json
+  ```
+
+### 2.8 Event Stream & Detection Tail
+- **Inspect events and detections from database or ring buffer**:
+  ```bash
+  cortex events tail --count 20 --source db
+  cortex events tail --count 20 --source ring
+  cortex detect tail --count 10 --source db
+  cortex detect tail --count 10 --source ring
   ```
 
 ---
 
-## 3. The Six Detection Rules (v0.2.0)
+## 3. Retention Honesty Principle
 
-| Rule ID | Name | Trigger Condition | Limitations |
-|---|---|---|---|
-| `rapid_spawn.v1` | Rapid Process Spawn | $\ge N$ instances of same executable image started in $T$ seconds | Does not observe child intent or arguments; build tools may trigger legitimately. |
-| `short_lived.v1` | Short-Lived Process Storm | $\ge N$ process exits with lifetime $\le M$ seconds for same image | Transience may be normal for fast CLI utilities or short worker jobs. |
-| `spike.v1` | Metric Spike | Metric exceeds $\mu + k\sigma$ z-score excursion with $\ge S$ baseline samples | Assumes normal distribution; baseline drifts over long phases. |
-| `conn_surge.v1` | Connection Surge | $\ge N$ network sockets opened in $T$ seconds | Cannot distinguish bursty API usage from anomalous surge; confidence degrades without attribution. |
-| `flapping.v1` | Threshold Flapping | $\ge N$ state transitions across threshold in $T$ seconds | Does not resolve root cause of oscillating workloads. |
-| `pressure_comb.v1` | Pressure Combination | Concurrent CPU threshold excursion + non-normal Memory pressure | Correlates concurrent domain metrics; does not establish causal direction. |
-
----
-
-## 4. Replay & Reproducibility Guarantee
-
-All Cortex detections and events are bit-for-bit replay deterministic. Given identical observation sequences and timestamps, Cortex will emit identical event IDs, detection IDs, and canonical JSON output.
+Every timeline, episode, or event query in Cortex includes a mandatory **Retention Coverage Window** header in human output:
+```text
+Retained window: 2026-08-16T10:00:00+00:00 to 2026-08-23T10:00:00+00:00. Records outside this window were removed by retention, not absent from the system.
+```
+When a query requested range extends beyond the earliest retained record, Cortex explicitly flags:
+```text
+PARTIAL COVERAGE: requested range starts 3d before the earliest retained record
+```
+Cortex never answers "nothing happened" when it simply lacks data due to retention.

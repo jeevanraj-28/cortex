@@ -1,0 +1,10 @@
+{
+  "scenario_id": "T6",
+  "name": "storage-degraded",
+  "description": "Storage write failures transition the storage engine into DEGRADED state, buffering into spill queue without crashing event bus.",
+  "invariants": [
+    "state_transitions_to_degraded == true",
+    "spill_buffer_accepts_units == true",
+    "event_bus_remains_operational == true"
+  ]
+}

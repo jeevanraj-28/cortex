@@ -1,0 +1,9 @@
+{
+  "scenario_id": "T7",
+  "name": "replay-determinism",
+  "description": "Deterministic replay of stored historical evidence yields identical fingerprints bit-for-bit across runs.",
+  "invariants": [
+    "replay_produces_identical_fingerprint == true",
+    "stored_evidence_is_query_only == true"
+  ]
+}

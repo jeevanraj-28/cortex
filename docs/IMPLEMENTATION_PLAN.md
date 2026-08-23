@@ -216,12 +216,13 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - Additive extensions in `core/adapters/__init__.py` and `core/events/pipeline.py`.
   - Tests: `test_self_metrics_adapter.py`, `test_recursion_guard.py`, `test_selfmon_collector.py`, `test_pipeline_recursion_guard.py`.
 
-### P3.11 — Wiring, Operator CLI, Golden Scenarios, Crash Recovery, Docs & Exit Gate `[NEXT]`
+### P3.11 — Wiring, Operator CLI, Golden Scenarios, Crash Recovery, Docs & Exit Gate `[COMPLETED]`
 - **Scope**: Bootstrap wiring, CLI subcommands (`cortex timeline`, `cortex episodes`, `cortex episode`, `cortex similar`, `cortex recurrence`, `cortex replay`, `cortex db`, `cortex self`), 8 golden scenarios (T1–T8), crash recovery tests, updated docs, and Phase 3 exit gate.
 - **Deliverables**:
   - `core/bootstrap.py`, `cli.py`.
   - `tests/golden/phase3/**`, `tests/test_golden_phase3.py`, `tests/test_cli_phase3.py`, `tests/test_crash_recovery.py`.
   - `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`.
+
 
 
 

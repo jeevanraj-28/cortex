@@ -1,0 +1,10 @@
+{
+  "scenario_id": "T5",
+  "name": "retention-boundary",
+  "description": "Queries across the retention boundary return honest retention coverage banners and uncovered reasons.",
+  "invariants": [
+    "earliest_retained_utc_accurate == true",
+    "requested_window_partial_coverage_flagged == true",
+    "honesty_banner_rendered == true"
+  ]
+}

@@ -1,23 +1,28 @@
 """Cortex bootstrap module.
 
 Initializes configuration, logging, sandboxes, adapters, clock, scheduler, observers,
-event bus, promotion pipeline, detectors, and ring buffers.
+event bus, promotion pipeline, detectors, ring buffers, storage engine, episode engine,
+persistence subscriber, recursion guard, and self-monitoring.
 """
 from __future__ import annotations
 
 import logging
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from cortex_v1.core.adapters import (
+    MockSelfMetricsReader,
     MockSystemAdapter,
+    PsutilSelfMetricsReader,
     PsutilSystemAdapter,
+    SelfMetricsReader,
     SystemAdapter,
 )
 from cortex_v1.core.capability_probe import CapabilityProbe
 from cortex_v1.core.clock import Clock, RandomGenerator, SystemClock, SystemRandom
-from cortex_v1.core.configuration import AppConfiguration
+from cortex_v1.core.configuration import AppConfiguration, EpisodeConfig, StorageConfig
 from cortex_v1.core.detection.engine import DetectionEngine
 from cortex_v1.core.detection.rules import (
     ConnectionSurgeRule,
@@ -30,6 +35,8 @@ from cortex_v1.core.detection.rules import (
 from cortex_v1.core.detection.suppression import AlertStormSuppressor
 from cortex_v1.core.detection.window import EventWindow
 from cortex_v1.core.di import DependencyContainer, get_container
+from cortex_v1.core.episodes.engine import EpisodeEngine
+from cortex_v1.core.episodes.recovery import close_orphaned_open_episodes
 from cortex_v1.core.events.buffers import DetectionRingBuffer, EventRingBuffer
 from cortex_v1.core.events.bus import (
     EventBus,
@@ -37,7 +44,7 @@ from cortex_v1.core.events.bus import (
     SubscriptionOptions,
 )
 from cortex_v1.core.events.envelope import Event, EventLane
-from cortex_v1.core.events.ids import IdGenerator, SequentialIdGenerator
+from cortex_v1.core.events.ids import IdGenerator, Uuid5IdGenerator
 from cortex_v1.core.events.metric_series import MetricSeriesBuffer
 from cortex_v1.core.events.pipeline import EventPromotionPipeline
 from cortex_v1.core.logging import setup_logging
@@ -51,6 +58,12 @@ from cortex_v1.core.observers import (
 from cortex_v1.core.plugins import PluginLoader
 from cortex_v1.core.sandbox import Capability, CapabilitySandbox, PermissionPolicy
 from cortex_v1.core.scheduler import ObservationScheduler
+from cortex_v1.core.selfmon.collector import SelfMonCollector
+from cortex_v1.core.selfmon.recursion_guard import RecursionGuard
+from cortex_v1.core.storage.engine import StorageEngine
+from cortex_v1.core.storage.persistence_subscriber import PersistenceSubscriber
+from cortex_v1.core.storage.repositories.episodes import EpisodeRepository
+from cortex_v1.core.timeline.queries import TimelineEngine
 
 __all__ = [
     "CortexApplication",
@@ -63,7 +76,8 @@ class CortexApplication:
 
     Coordinates core foundation services: configuration, logging, DI,
     capability sandboxing, system adapters, probe, scheduler, observers,
-    event bus, detection engine, and plugins.
+    event bus, detection engine, storage engine, episode engine,
+    recursion guard, and timeline engine.
     """
 
     def __init__(
@@ -83,6 +97,13 @@ class CortexApplication:
         promotion_pipeline: EventPromotionPipeline,
         detection_engine: DetectionEngine,
         suppressor: AlertStormSuppressor,
+        storage_engine: StorageEngine,
+        episode_engine: EpisodeEngine,
+        episode_repository: EpisodeRepository,
+        persistence_subscriber: PersistenceSubscriber,
+        recursion_guard: RecursionGuard,
+        selfmon_collector: SelfMonCollector,
+        timeline_engine: TimelineEngine,
     ) -> None:
         self._config = config
         self._container = container
@@ -99,6 +120,13 @@ class CortexApplication:
         self._pipeline = promotion_pipeline
         self._detection_engine = detection_engine
         self._suppressor = suppressor
+        self._storage_engine = storage_engine
+        self._episode_engine = episode_engine
+        self._episode_repository = episode_repository
+        self._persistence_subscriber = persistence_subscriber
+        self._recursion_guard = recursion_guard
+        self._selfmon_collector = selfmon_collector
+        self._timeline_engine = timeline_engine
         self._initialized: bool = False
         self._running: bool = False
 
@@ -163,6 +191,34 @@ class CortexApplication:
         return self._suppressor
 
     @property
+    def storage_engine(self) -> StorageEngine:
+        return self._storage_engine
+
+    @property
+    def episode_engine(self) -> EpisodeEngine:
+        return self._episode_engine
+
+    @property
+    def episode_repository(self) -> EpisodeRepository:
+        return self._episode_repository
+
+    @property
+    def persistence_subscriber(self) -> PersistenceSubscriber:
+        return self._persistence_subscriber
+
+    @property
+    def recursion_guard(self) -> RecursionGuard:
+        return self._recursion_guard
+
+    @property
+    def selfmon_collector(self) -> SelfMonCollector:
+        return self._selfmon_collector
+
+    @property
+    def timeline_engine(self) -> TimelineEngine:
+        return self._timeline_engine
+
+    @property
     def is_running(self) -> bool:
         return self._running
 
@@ -181,6 +237,23 @@ class CortexApplication:
             specs = self._plugin_loader.discover()
             self._logger.debug(f"Discovered {len(specs)} plugin(s)")
 
+        # Start storage engine & run crash-recovery for orphaned open episodes
+        self._storage_engine.start()
+        now_dt = datetime.fromisoformat(self._clock.now_utc_iso())
+        if now_dt.tzinfo is None:
+            now_dt = now_dt.replace(tzinfo=UTC)
+        closed_units = close_orphaned_open_episodes(
+            repo=self._episode_repository,
+            db_path=self._storage_engine._config.database_path,
+            now_utc=now_dt,
+        )
+
+        if closed_units:
+            self._logger.info(f"Startup recovery: closed {len(closed_units)} orphaned open episode(s)")
+            for u in closed_units:
+                self._storage_engine.submit(u)
+
+
         self._initialized = True
         self._logger.info("Cortex foundation initialized successfully")
 
@@ -189,8 +262,12 @@ class CortexApplication:
         if not self._initialized:
             self.initialize()
 
+        if self._storage_engine._writer is None:
+            self._storage_engine.start()
+
         self._running = True
         self._logger.info("Cortex application runtime started")
+
 
     def stop(self) -> None:
         """Gracefully stop the Cortex runtime."""
@@ -200,6 +277,8 @@ class CortexApplication:
         self._logger.info("Stopping Cortex application...")
         for name in list(self._plugin_loader.loaded_plugins.keys()):
             self._plugin_loader.unload(name)
+
+        self._storage_engine.stop(timeout_seconds=5.0)
         self._running = False
         self._logger.info("Cortex application stopped")
 
@@ -217,6 +296,8 @@ def create_app(
     clock: Clock | None = None,
     random_generator: RandomGenerator | None = None,
     id_generator: IdGenerator | None = None,
+    storage_config: StorageConfig | None = None,
+    episode_config: EpisodeConfig | None = None,
 ) -> CortexApplication:
     """Bootstrap and return a configured CortexApplication instance."""
     # 1. Configuration
@@ -237,18 +318,25 @@ def create_app(
         granted=PermissionPolicy.CORE_CAPABILITIES if config.capability_sandboxing else None,
     )
 
-    # 4. System Adapter
+    # 4. System Adapter & Self-Metrics Reader
+    self_metrics_reader: SelfMetricsReader
     if use_mock_adapter:
         system_adapter: SystemAdapter = MockSystemAdapter()
+        self_metrics_reader = MockSelfMetricsReader()
     elif sys.platform == "win32":
         system_adapter = PsutilSystemAdapter()
+        self_metrics_reader = PsutilSelfMetricsReader()
     else:
         system_adapter = MockSystemAdapter()
+        self_metrics_reader = MockSelfMetricsReader()
+
+    self_identity = self_metrics_reader.get_self_identity()
+    recursion_guard = RecursionGuard(self_identity=self_identity)
 
     # 5. Core Primitives & Event Bus
     effective_clock = clock or SystemClock()
     effective_random = random_generator or SystemRandom()
-    effective_id_gen = id_generator or SequentialIdGenerator()
+    effective_id_gen = id_generator or Uuid5IdGenerator()
     probe = CapabilityProbe()
     probe.probe_all()
 
@@ -257,11 +345,12 @@ def create_app(
     detection_buffer = DetectionRingBuffer(max_detections=500)
     metric_series = MetricSeriesBuffer(max_samples_per_key=120, max_keys=100)
 
-    # 6. Event Promotion Pipeline
+    # 6. Event Promotion Pipeline with Recursion Guard
     pipeline = EventPromotionPipeline(
         bus=event_bus,
         id_generator=effective_id_gen,
         series_buffer=metric_series,
+        recursion_guard=recursion_guard,
     )
 
     # 7. Detection Engine & Rules
@@ -284,14 +373,53 @@ def create_app(
         suppressor=suppressor,
     )
 
-    # Wire event bus subscriber for ring buffer and detection evaluation
+    # 8. Storage Engine & Repositories
+    effective_storage_config = storage_config
+    if effective_storage_config is None:
+        db_path = config.base_dir / "cortex.db"
+        effective_storage_config = StorageConfig(database_path=db_path)
+
+    storage_engine = StorageEngine(
+        config=effective_storage_config,
+        clock=effective_clock,
+        random_gen=effective_random,
+    )
+
+    # 9. Episode Engine & Repository
+    effective_ep_config = episode_config or EpisodeConfig()
+    episode_engine = EpisodeEngine(config=effective_ep_config)
+    episode_repository = EpisodeRepository()
+
+    # 10. Persistence Subscriber
+    persistence_subscriber = PersistenceSubscriber(
+        engine=storage_engine,
+        clock=effective_clock,
+    )
+
+    # Wire event bus subscriber for ring buffer, detection evaluation, and persistence
     def _on_event(evt: Event[Any]) -> None:
         event_buffer.append(evt)
+        persistence_subscriber.handle_event(evt)
+
+        # Correlate into episodes
+        now_dt = datetime.fromisoformat(effective_clock.now_utc_iso())
+        if now_dt.tzinfo is None:
+            now_dt = now_dt.replace(tzinfo=UTC)
+        changes = episode_engine.ingest(evt)
+
+        for chg in changes:
+            u = episode_repository.apply(chg, now_dt)
+            storage_engine.submit(u)
+
+
+        # Evaluate detections
         dets = detection_engine.handle_event(evt)
         for d in dets:
             detection_buffer.append(d)
+            persistence_subscriber.handle_detection(d)
 
     event_bus.subscribe(
+
         SubscriptionOptions(
             subscriber_id="core_detection_and_buffer",
             lanes=frozenset([EventLane.CRITICAL, EventLane.METRIC]),
@@ -303,14 +431,29 @@ def create_app(
         _on_event,
     )
 
-    # 8. Scheduler with Global Result Sink
+    # 11. Self-Monitoring Collector
+    selfmon_collector = SelfMonCollector(
+        self_identity=self_identity,
+        metrics_reader=self_metrics_reader,
+        storage_engine=storage_engine,
+        clock=effective_clock,
+    )
+
+    # 12. Timeline Query Engine
+    timeline_engine = TimelineEngine(
+        config=effective_storage_config,
+        storage_engine=storage_engine,
+    )
+
+
+    # 13. Scheduler with Global Result Sink
     scheduler = ObservationScheduler(
         clock=effective_clock,
         random_gen=effective_random,
         result_sink=pipeline,
     )
 
-    # 9. Observers
+    # 14. Observers
     cpu_obs = CpuObserver(probe=probe, clock=effective_clock, reader=system_adapter)
     mem_obs = MemoryObserver(probe=probe, clock=effective_clock, reader=system_adapter)
     proc_obs = ProcessObserver(probe=probe, clock=effective_clock, reader=system_adapter)
@@ -331,7 +474,7 @@ def create_app(
                 interval_seconds=config.metrics_collection_interval if hasattr(config, "metrics_collection_interval") else 5.0,
             )
 
-    # 10. Dependency Container
+    # 15. Dependency Container
     container = get_container()
     container.register_instance(AppConfiguration, config)
     container.register_instance(CapabilitySandbox, host_sandbox)
@@ -345,6 +488,13 @@ def create_app(
     container.register_instance(EventPromotionPipeline, pipeline)
     container.register_instance(DetectionEngine, detection_engine)
     container.register_instance(AlertStormSuppressor, suppressor)
+    container.register_instance(StorageEngine, storage_engine)
+    container.register_instance(EpisodeEngine, episode_engine)
+    container.register_instance(EpisodeRepository, episode_repository)
+    container.register_instance(PersistenceSubscriber, persistence_subscriber)
+    container.register_instance(RecursionGuard, recursion_guard)
+    container.register_instance(SelfMonCollector, selfmon_collector)
+    container.register_instance(TimelineEngine, timeline_engine)
     container.register_instance(CpuObserver, cpu_obs)
     container.register_instance(MemoryObserver, mem_obs)
     container.register_instance(ProcessObserver, proc_obs)
@@ -352,7 +502,7 @@ def create_app(
     container.register_instance(DiskObserver, disk_obs)
     container.register_instance(logging.Logger, logger)
 
-    # 11. Plugin Loader
+    # 16. Plugin Loader
     effective_plugin_dirs = plugin_dirs or [config.plugins_dir]
     plugin_loader = PluginLoader(
         plugin_dirs=effective_plugin_dirs,
@@ -361,7 +511,7 @@ def create_app(
     )
     container.register_instance(PluginLoader, plugin_loader)
 
-    # 12. Application
+    # 17. Application
     app = CortexApplication(
         config=config,
         container=container,
@@ -378,6 +528,13 @@ def create_app(
         promotion_pipeline=pipeline,
         detection_engine=detection_engine,
         suppressor=suppressor,
+        storage_engine=storage_engine,
+        episode_engine=episode_engine,
+        episode_repository=episode_repository,
+        persistence_subscriber=persistence_subscriber,
+        recursion_guard=recursion_guard,
+        selfmon_collector=selfmon_collector,
+        timeline_engine=timeline_engine,
     )
 
     return app

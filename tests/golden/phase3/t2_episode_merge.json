@@ -1,0 +1,10 @@
+{
+  "scenario_id": "T2",
+  "name": "episode-merge",
+  "description": "Two open episodes sharing the same actor identity merge deterministically; earlier open wins.",
+  "invariants": [
+    "shared_actor_merges == true",
+    "earlier_open_survives == true",
+    "merged_episode_retained == true"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "scenario_id": "T8",
+  "name": "self-observation",
+  "description": "Recursion guard matches full identity pid:pid@createtime to suppress self-observation feedback loops, while self-monitoring evaluates ADR-012 facts.",
+  "invariants": [
+    "self_events_suppressed == true",
+    "suppression_counted == true",
+    "adr012_facts_evaluated == true"
+  ]
+}

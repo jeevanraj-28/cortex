@@ -1,0 +1,11 @@
+{
+  "scenario_id": "T1",
+  "name": "restart-integrity",
+  "description": "Orphaned open episodes at process restart are discovered and closed with PROCESS_RESTART and DEGRADED completeness.",
+  "invariants": [
+    "state == closed",
+    "close_reason == process_restart",
+    "completeness == degraded",
+    "missing_evidence contains 'in-memory correlation state was lost at process restart'"
+  ]
+}

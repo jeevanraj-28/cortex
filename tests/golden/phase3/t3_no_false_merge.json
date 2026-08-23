@@ -1,0 +1,9 @@
+{
+  "scenario_id": "T3",
+  "name": "no-false-merge",
+  "description": "Two episodes occurring close in time with different actors are never merged.",
+  "invariants": [
+    "distinct_actors_separate_episodes == true",
+    "temporal_proximity_does_not_merge == true"
+  ]
+}

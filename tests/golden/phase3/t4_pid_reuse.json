@@ -1,0 +1,9 @@
+{
+  "scenario_id": "T4",
+  "name": "pid-reuse",
+  "description": "Process PID reuse with different create_time epochs forms distinct actor identities and episodes.",
+  "invariants": [
+    "pid_plus_createtime_forms_identity == true",
+    "reused_pid_distinct_actors == true"
+  ]
+}
