@@ -256,17 +256,17 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `presentation/epistemics.py`.
   - Tests: `test_epistemics.py`.
 
-### P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[NEXT]`
+### P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[COMPLETED]`
 - **Scope**: Deterministic test fixtures (U1–U4, U7) under `tests/golden/phase4/`, asserting `INSUFFICIENT_EVIDENCE` for unattributed CPU spikes (naming no cause/actor), epistemic badges, and byte-frozen output.
 - **Deliverables**:
   - `tests/golden/phase4/**`, `tests/test_golden_explanations.py`, `tests/fixtures/db_builder.py`.
 
-
-### P4.5 — Operator CLI Surface: Product Commands & Honesty Banners
-- **Scope**: CLI commands `capabilities`, `observers`, `explain`, `export`, and retention coverage banners.
+### P4.5 — CLI Read Commands (`capabilities`, `observers`, `timeline`, `episode`, `self`) `[NEXT]`
+- **Scope**: CLI read commands with `--json` / `--plain` formats, pagination, exit codes, retention coverage banners, and non-blocking store access.
 - **Deliverables**:
   - `cli.py` additive updates.
-  - Tests: `test_cli_phase4.py`.
+  - Tests: `test_cli_reads.py`.
+
 
 ### P4.6 — Deterministic & Redacted Export Bundle
 - **Scope**: Single-file JSON and zip multi-format export bundles with formula injection escaping and SHA-256 checksum manifest.

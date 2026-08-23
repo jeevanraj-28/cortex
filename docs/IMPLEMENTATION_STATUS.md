@@ -1044,6 +1044,37 @@ pytest -m integration -v  → 5 passed, 536 deselected in 11.19s
 pytest -m storage -v      → 82 passed, 459 deselected in 23.05s
 ```
 
+### P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Deterministic Golden DB Builder** | IMPLEMENTED | `tests/fixtures/db_builder.py` | `tests/test_golden_explanations.py` |
+| **Scenario U1 Fixture (Unattributed CPU)** | FROZEN | `tests/golden/phase4/u1_insufficient_attribution/` | `tests/test_golden_explanations.py` |
+| **Scenario U1 Constitution Test** | VERIFIED | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_golden_explanations.py` |
+| **Scenario U2 Rich Episode Chips** | VERIFIED | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_golden_explanations.py` |
+| **Scenario U3 Recurrence Retained Window** | VERIFIED | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_golden_explanations.py` |
+| **Scenario U4 Pruned Reference Chip** | VERIFIED | `src/cortex_v1/presentation/contracts.py` | `tests/test_golden_explanations.py` |
+| **Scenario U7 Empty vs Clamped Coverage** | VERIFIED | `src/cortex_v1/presentation/explanation/scope.py` | `tests/test_golden_explanations.py` |
+| **Byte-Identical Golden Explanation Reproducibility** | FROZEN | `src/cortex_v1/presentation/explanation/engine.py` | `tests/test_golden_explanations.py` |
+
+#### Key facts
+- Scenario U1 (Constitution Test): CPU spike without process attribution deterministically yields `INSUFFICIENT` outcome level, `none` confidence band, reports `process_attribution` missing evidence, names no actor anywhere in output, and contains zero forbidden causal vocabulary.
+- Scenario U2: Multi-kind evidence references generate discrete chips across observations/events/detections, providing drill-down links.
+- Scenario U3: Recurrence window slot reflects exact earliest retained ISO timestamp.
+- Scenario U4: Pruned references display as unresolved evidence chips with reason `pruned_by_retention` without being dropped.
+- Scenario U7: Empty covered search window (`clamped=False`) is strictly distinguished from clamped out-of-retention query (`clamped=True`, `partial=True`).
+- Determinism: Two independent executions against the same input produce identical canonical explanation payloads.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 110 source files
+pytest -q --cov=cortex_v1 → 542 passed, 5 deselected in 43.95s (86% coverage)
+pytest -m integration -v  → 5 passed, 542 deselected in 10.53s
+pytest -m storage -v      → 82 passed, 465 deselected in 19.68s
+```
+
+
 
 
 

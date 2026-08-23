@@ -13,7 +13,13 @@ from cortex_v1.presentation.contracts import (
     MissingReason,
     ReferenceResolution,
 )
-from cortex_v1.presentation.epistemics import PolicyContext, apply_policy
+from cortex_v1.presentation.epistemics import (
+    ConfidenceBand,
+    PolicyContext,
+    apply_policy,
+    calculate_rubric_score,
+    score_to_confidence_band,
+)
 from cortex_v1.presentation.explanation.correlation import (
     CorrelatableFact,
     correlate_facts,
@@ -33,6 +39,19 @@ from cortex_v1.presentation.explanation.scope import (
 __all__ = ["NullReasonerEngine"]
 
 _CORTEX_NAMESPACE = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+
+
+def _infer_kind(ref_id: str) -> str:
+    """Infer evidence kind from reference ID prefix."""
+    if ref_id.startswith("obs-") or ref_id.startswith("obs_"):
+        return "observation"
+    if ref_id.startswith("det-") or ref_id.startswith("det_"):
+        return "detection"
+    if ref_id.startswith("ep-") or ref_id.startswith("ep_"):
+        return "episode"
+    return "event"
+
+
 
 
 class NullReasonerEngine:
@@ -102,10 +121,11 @@ class NullReasonerEngine:
         chips: list[EvidenceChip] = []
         for f in facts:
             for ref in f.evidence_refs:
+                kind = _infer_kind(ref)
                 chips.append(
                     EvidenceChip(
                         reference_id=ref,
-                        kind="event",
+                        kind=kind,
                         label_template_id=f.template_id,
                         label_slots=f.slots,
                         occurred_at_utc=None,
@@ -115,19 +135,75 @@ class NullReasonerEngine:
                 )
         chips.sort(key=lambda c: (c.reference_id, c.kind))
 
-        # 7. Epistemic outcome level and confidence
+        # 7. Epistemic outcome level and rubric score (§F.5)
+        kinds = {c.kind for c in chips}
+        ref_count = len(chips)
+        kind_count = len(kinds)
+
+        # Evidence breadth sub-score
+        if ref_count >= 4 and kind_count >= 3:
+            breadth_score = 3
+        elif ref_count >= 3 and kind_count >= 2:
+            breadth_score = 2
+        elif ref_count >= 2:
+            breadth_score = 1
+        else:
+            breadth_score = 0
+
+        # Temporal tightness sub-score
+        best_corr_score = max((c.score for c in correlations), default=0)
+        if best_corr_score >= 10:
+            temporal_score = 3
+        elif best_corr_score >= 7:
+            temporal_score = 2
+        elif best_corr_score >= 4:
+            temporal_score = 1
+        else:
+            temporal_score = 0
+
+        # Recurrence sub-score
+        if similar_count >= 3:
+            rec_score = 3
+        elif similar_count in (1, 2):
+            rec_score = 2
+        elif rec_level != EpistemicLevel.INSUFFICIENT:
+            rec_score = 1
+        else:
+            rec_score = 0
+
+        # Coverage completeness sub-score
+        if banner.partial or banner.clamped:
+            coverage_score = 1
+        else:
+            coverage_score = 3
+
+        # Capability completeness sub-score
+        unavail_caps = sum(
+            1 for m in missing_evidence if m[1] == MissingReason.CAPABILITY_UNAVAILABLE
+        )
+        if unavail_caps == 0:
+            cap_score = 3
+        elif unavail_caps == 1:
+            cap_score = 1
+        else:
+            cap_score = 0
+
+        rubric_score = calculate_rubric_score(
+            evidence_breadth=breadth_score,
+            temporal_tightness=temporal_score,
+            recurrence=rec_score,
+            coverage_completeness=coverage_score,
+            capability_completeness=cap_score,
+        )
+        confidence_band = score_to_confidence_band(rubric_score)
+
         if len(correlations) > 0:
             outcome_level = EpistemicLevel.CORRELATED
-            confidence = "low"
-            confidence_score = 4
-        elif len(facts) > 0:
+        elif len(facts) > 0 and len(missing_attributions) == 0:
             outcome_level = EpistemicLevel.OBSERVED
-            confidence = "low"
-            confidence_score = 4
         else:
             outcome_level = EpistemicLevel.INSUFFICIENT
-            confidence = "none"
-            confidence_score = 0
+            confidence_band = ConfidenceBand.NONE
 
         # Deterministic explanation ID
         scope_kind = "episode" if isinstance(scope, EpisodeScope) else "range"
@@ -145,8 +221,8 @@ class NullReasonerEngine:
             scope_from_utc=eff_from,
             scope_to_utc=eff_to,
             outcome_level=outcome_level,
-            confidence=confidence,
-            confidence_score=confidence_score,
+            confidence=confidence_band.value,
+            confidence_score=rubric_score,
             confidence_caps_applied=(),
             facts=facts,
             correlations=correlations,
@@ -159,12 +235,9 @@ class NullReasonerEngine:
         )
 
         # 8. Apply Policy with Hard Caps and Downgrade-Only Invariant
-        kinds = {c.kind for c in chips}
         policy_context = PolicyContext(
             has_unattributed_core_fact=len(missing_attributions) > 0,
-            has_unavailable_capability=any(
-                m[1] == MissingReason.CAPABILITY_UNAVAILABLE for m in missing_evidence
-            ),
+            has_unavailable_capability=unavail_caps > 0,
             is_coverage_partial_or_clamped=banner.partial or banner.clamped,
             evidence_kinds_count=len(kinds) if kinds else 0,
             has_stated_alternatives=False,
@@ -172,4 +245,5 @@ class NullReasonerEngine:
         )
 
         return apply_policy(candidate_explanation, policy_context)
+
 

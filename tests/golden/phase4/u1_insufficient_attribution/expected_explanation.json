@@ -1,0 +1,45 @@
+{
+  "explanation_id": "exp-1725ca31fa43",
+  "engine_id": "null_reasoner",
+  "engine_version": "1",
+  "scope_kind": "range",
+  "scope_from_utc": "2026-08-23T16:00:00Z",
+  "scope_to_utc": "2026-08-23T16:15:00Z",
+  "outcome_level": "INSUFFICIENT",
+  "confidence": "none",
+  "confidence_score": 4,
+  "confidence_caps_applied": ["CAP_NO_ATTRIBUTION"],
+  "facts": [
+    {
+      "claim_id": "fact-ev-cpu-1",
+      "level": "INSUFFICIENT",
+      "template_id": "F_CPU_ROSE",
+      "slots": [
+        ["from_pct", "18.0%"],
+        ["to_pct", "88.0%"],
+        ["samples", "5"]
+      ],
+      "evidence_refs": ["ev-cpu-1", "obs-1", "obs-2"],
+      "relation": null,
+      "alternatives": [],
+      "score": 0,
+      "actor_label": null
+    }
+  ],
+  "correlations": [],
+  "recurrence_template_id": "R_UNKNOWN_NOT_RETAINED",
+  "recurrence_slots": [
+    ["earliest_utc", "2026-08-23T15:00:00Z"]
+  ],
+  "missing_evidence": [
+    ["process_attribution", "attribution_unavailable"]
+  ],
+  "coverage": {
+    "earliest_retained_utc": "2026-08-23T15:00:00Z",
+    "latest_retained_utc": "2026-08-23T16:28:17Z",
+    "requested_from_utc": "2026-08-23T16:00:00Z",
+    "requested_to_utc": "2026-08-23T16:15:00Z",
+    "clamped": false,
+    "partial": false
+  }
+}

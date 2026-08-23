@@ -1,0 +1,32 @@
+{
+  "scenario": "U1 — CPU rose without process attribution",
+  "scope": {
+    "kind": "range",
+    "from_utc": "2026-08-23T16:00:00Z",
+    "to_utc": "2026-08-23T16:15:00Z"
+  },
+  "retention": {
+    "earliest_retained_utc": "2026-08-23T15:00:00Z",
+    "latest_retained_utc": "2026-08-23T16:28:17Z"
+  },
+  "candidates": [
+    {
+      "category": 2,
+      "occurred_at_utc": "2026-08-23T16:10:00Z",
+      "item_id": "ev-cpu-1",
+      "template_id": "F_CPU_ROSE",
+      "slots": [
+        ["from_pct", "18.0%"],
+        ["to_pct", "88.0%"],
+        ["samples", "5"]
+      ],
+      "evidence_refs": ["ev-cpu-1", "obs-1", "obs-2"],
+      "actor_label": null,
+      "actor_pid": null,
+      "actor_start_time": null,
+      "resource_id": "cpu"
+    }
+  ],
+  "similar_count": 0,
+  "now_utc": "2026-08-23T16:28:17Z"
+}
