@@ -258,6 +258,32 @@ pytest -q --cov=cortex_v1 → 281 passed, 5 deselected in 16.20s, 88% coverage
 pytest -m integration -v  → 5 passed, 281 deselected in 11.20s
 ```
 
+### P3.1 — Storage Contracts, Time Format, Schema v1, Migration Runner `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Fixed-Width UTC Time Format** | IMPLEMENTED | `src/cortex_v1/core/storage/timeformat.py` | `tests/test_storage_timeformat.py` |
+| **Storage Contracts & State Enums** | IMPLEMENTED | `src/cortex_v1/core/storage/contracts.py` | `tests/test_storage_schema.py` |
+| **Storage Error Taxonomy** | IMPLEMENTED | `src/cortex_v1/core/storage/errors.py` | `tests/test_storage_migrator.py` |
+| **Schema v1 Initial DDL** | IMPLEMENTED | `src/cortex_v1/core/storage/migrations/0001_initial.sql` | `tests/test_storage_schema.py` |
+| **Migration Runner** | IMPLEMENTED | `src/cortex_v1/core/storage/migrator.py` | `tests/test_storage_migrator.py` |
+| **Storage Configuration** | IMPLEMENTED | `src/cortex_v1/core/configuration.py` (`StorageConfig`) | `tests/test_storage_schema.py` |
+
+#### Key facts
+- Fixed-width 27-character UTC timestamp encoding (`format_utc`, `parse_utc`) ensures microsecond precision and guarantees that lexicographic ordering strictly equals chronological ordering.
+- Complete Schema v1 DDL (10 tables, 17 indexes) implemented in `0001_initial.sql` matching §F.2 verbatim.
+- Migration runner with SHA-256 checksum verification, contiguous version enforcement, single-transaction atomic migrations with rollback on failure, and schema-too-new rejection.
+- Additive `StorageConfig` with production defaults integrated into `AppConfiguration`.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 64 source files
+pytest -q --cov=cortex_v1 → 302 passed, 5 deselected in 16.90s, 88% coverage
+pytest -m integration -v  → 5 passed, 302 deselected in 10.75s
+pytest -m storage -v      → 8 passed in 0.74s
+```
+
 ---
 
 ## Phase 2 Milestone: COMPLETE (v0.2.0)

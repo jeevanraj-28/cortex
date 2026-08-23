@@ -148,15 +148,15 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `docs/adr/ADR-016-sqlite-persistence-and-concurrency.md` to `ADR-019-self-monitoring-and-recursion-guard.md`.
   - `tests/test_phase2_surface_doc.py`.
 
-### P3.1 — Storage Contracts, Time Format, Schema v1, Migration Runner `[NEXT]`
+### P3.1 — Storage Contracts, Time Format, Schema v1, Migration Runner `[COMPLETED]`
 - **Scope**: Database schema, fixed-width UTC microsecond text format, schema v1 DDL, checksummed idempotent migrations.
 - **Deliverables**:
-  - `core/storage/contracts.py`, `core/storage/timeformat.py`, `core/storage/migrator.py`.
+  - `core/storage/contracts.py`, `core/storage/timeformat.py`, `core/storage/migrator.py`, `core/storage/errors.py`.
   - `core/storage/migrations/0001_initial.sql`.
   - `core/configuration.py` (additive `StorageConfig`).
   - Tests: `test_storage_timeformat.py`, `test_storage_schema.py`, `test_storage_migrator.py`.
 
-### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[PENDING]`
+### P3.2 — Storage Engine: Pragmas, Writer Thread, Read-Only Pool, Degraded Mode & Spill Buffer `[NEXT]`
 - **Scope**: Thread-isolated single writer with bounded queue, thread-bound read connection pool, runtime thread-affinity guard, WAL pragmas, and degraded mode spill buffer.
 - **Deliverables**:
   - `core/storage/engine.py`, `core/storage/pool.py`, `core/storage/degraded.py`.

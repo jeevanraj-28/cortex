@@ -6,6 +6,23 @@ from pathlib import Path
 from typing import Any
 
 
+@dataclass(frozen=True, slots=True)
+class StorageConfig:
+    """Configuration for SQLite storage engine and persistence."""
+
+    database_path: Path = field(default_factory=lambda: Path.cwd() / "var" / "cortex.db")
+    writer_queue_maxsize: int = 2048
+    writer_max_batch_units: int = 64
+    writer_retry_max_attempts: int = 5
+    writer_retry_cap_seconds: float = 2.0
+    read_pool_size: int = 4
+    read_acquire_timeout_seconds: float = 2.0
+    checkpoint_threshold_bytes: int = 8 * 1024 * 1024
+    min_checkpoint_interval_seconds: float = 30.0
+    spill_buffer_max_units: int = 4096
+    max_page_size: int = 500
+
+
 @dataclass
 class AppConfiguration:
     """Production configuration system for Cortex v1.0."""
@@ -31,6 +48,9 @@ class AppConfiguration:
     # Observation settings
     default_sampling_interval: float = 1.0
     max_episode_duration: int = 3600  # seconds
+
+    # Storage settings
+    storage: StorageConfig = field(default_factory=StorageConfig)
 
     def validate(self) -> None:
         """Validate configuration values."""
