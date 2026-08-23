@@ -105,13 +105,13 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/detection/engine.py`: `DetectionEngine`.
   - Tests: `test_detection_contracts.py`, `test_detection_window.py`, `test_detection_engine.py`.
 
-### P2.5 — The Six Detectors `[NEXT]`
+### P2.5 — The Six Detectors `[COMPLETED]`
 - **Scope**: Transparent deterministic rules with evidence, ordinal confidence, stated limitations.
 - **Deliverables**:
   - `core/detection/rules/`: 6 rule modules + `__init__.py`.
   - Tests: `test_rule_*.py` (one per rule).
 
-### P2.6 — Alert-Storm Suppression `[PENDING]`
+### P2.6 — Alert-Storm Suppression `[NEXT]`
 - **Scope**: Duplicate suppression preserving recurrence counts.
 - **Deliverables**:
   - `core/detection/suppression.py`.

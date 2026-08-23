@@ -131,6 +131,37 @@ pytest -q --cov=cortex_v1 → 240 passed, 5 deselected in 14.05s, 87% coverage
 pytest -m integration -v  → 5 passed, 240 deselected in 9.90s
 ```
 
+### P2.5 — The Six Detectors `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Rule Base Utilities** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/base.py` | `tests/test_rule_rapid_spawn.py` |
+| **RapidProcessSpawnRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/rapid_spawn.py` | `tests/test_rule_rapid_spawn.py` |
+| **ShortLivedProcessStormRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/short_lived.py` | `tests/test_rule_short_lived.py` |
+| **MetricSpikeRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/spike.py` | `tests/test_rule_spike.py` |
+| **ConnectionSurgeRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/conn_surge.py` | `tests/test_rule_conn_surge.py` |
+| **ThresholdFlappingRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/flapping.py` | `tests/test_rule_flapping.py` |
+| **PressureCombinationRule** | IMPLEMENTED | `src/cortex_v1/core/detection/rules/pressure_comb.py` | `tests/test_rule_pressure_comb.py` |
+| **Rules Package Exports** | UPDATED | `src/cortex_v1/core/detection/rules/__init__.py` | `tests/test_imports.py` |
+| **Detection Package Exports** | UPDATED | `src/cortex_v1/core/detection/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- All 6 detection rules are transparent, deterministic, evidence-linked, and state explicit limitations.
+- `rapid_spawn.v1`: detects >= N process starts for the same image within window; sets scope `image:{image_name}`.
+- `short_lived.v1`: detects >= N process exits with short lifetimes (<= max_lifetime) for the same image within window.
+- `spike.v1`: detects z-score standard deviation excursions above baseline in `MetricSeriesBuffer`; requires min_samples.
+- `conn_surge.v1`: detects >= N socket creations within window; scales confidence (`HIGH` if attributed, `LOW` if unattributed).
+- `flapping.v1`: detects >= N state transitions across thresholds within window; identifies oscillating boundary.
+- `pressure_comb.v1`: correlates multi-domain concurrent CPU excursion and non-normal Memory pressure.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 52 source files
+pytest -q --cov=cortex_v1 → 258 passed, 5 deselected in 14.62s, 88% coverage
+pytest -m integration -v  → 5 passed, 258 deselected in 9.45s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths

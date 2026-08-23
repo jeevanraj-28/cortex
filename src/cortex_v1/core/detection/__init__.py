@@ -1,6 +1,7 @@
 """Cortex Phase 2 — Detection engine package.
 
-Contains detection contracts, event window, detector protocols, and detection engine.
+Contains detection contracts, event window, detector protocols, detection engine,
+and the six core detection rules.
 """
 from __future__ import annotations
 
@@ -16,18 +17,37 @@ from cortex_v1.core.detection.engine import (
     DetectionSuppressor,
     Detector,
 )
+from cortex_v1.core.detection.rules import (
+    ConnectionSurgeRule,
+    MetricSpikeRule,
+    PressureCombinationRule,
+    RapidProcessSpawnRule,
+    ShortLivedProcessStormRule,
+    ThresholdFlappingRule,
+    generate_rule_detection_id,
+)
 from cortex_v1.core.detection.window import (
     EventWindow,
 )
 
 __all__ = [
+    # contracts
     "Severity",
     "Confidence",
     "EvidenceKind",
     "EvidenceRef",
     "Detection",
+    # engine & window
     "Detector",
     "DetectionSuppressor",
     "DetectionEngine",
     "EventWindow",
+    # rules
+    "generate_rule_detection_id",
+    "RapidProcessSpawnRule",
+    "ShortLivedProcessStormRule",
+    "MetricSpikeRule",
+    "ConnectionSurgeRule",
+    "ThresholdFlappingRule",
+    "PressureCombinationRule",
 ]
