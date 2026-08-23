@@ -2,44 +2,33 @@
 
 ## CURRENT PHASE / TASK
 - **Phase**: Phase 3 (Memory: Episodes, Timeline & Replay)
-- **Task**: P3.8 — Internal Timeline Query API `[COMPLETED]`
+- **Task**: P3.9 — Deterministic Replay Harness Over Stored Evidence `[COMPLETED]`
 
 ---
 
 ## WHAT WAS IMPLEMENTED
-1. **Contracts (`core/timeline/contracts.py`)**:
-   - `RetentionCoverage`: `earliest_retained_utc`, `latest_retained_utc`, `requested_from_utc`, `requested_to_utc`, `fully_covered`, `uncovered_reason`. Mandatory on all pages.
-   - `TimelineItem`: unified timeline model for events and detections with deterministic UTC timestamps.
-   - `TimelinePage`: keyset-paginated container with `items`, `coverage`, `next_cursor`, `total_estimated`.
-   - `EpisodeSimilarity`: integer score (0..100) and `EpisodeSimilarityBand` (`weak`, `moderate`, `strong`).
-   - `RecurrenceAnswer`: three-valued recurrence model (`yes`, `no_within_retention`, `unknown_insufficient_coverage`).
-   - `InvalidCursorError`: raised on malformed or mismatched cursor fingerprints.
+1. **Replay Contracts (`core/timeline/replay_contracts.py`)**:
+   - `ReplayRequest`: bounded `from_utc`, `to_utc`, `detector_config_fingerprint`, `allow_schema_drift`.
+   - `ReplayResult`: replayed event count, produced detections & episodes, matched/unmatched/new detection ID sets, schema versions seen, drift notes, `RetentionCoverage`, and `output_fingerprint`.
+   - `SchemaDriftError`: raised on legacy/drifted event rows when `allow_schema_drift=False`.
 
-2. **Keyset Cursors (`core/timeline/cursors.py`)**:
-   - `encode_cursor`: base64-encoded `{"k": [occurred_at_utc, item_id], "q": query_fingerprint}`.
-   - `decode_cursor`: validates query fingerprint match, parses timestamp and ID, contains no raw database rowids.
+2. **StoredEvidenceReplayEngine (`core/timeline/replay.py`)**:
+   - Strictly read-only connection with `PRAGMA query_only = ON`.
+   - Complete isolation: zero calls to `psutil`, zero interactions with `EventBus`.
+   - Reconstructs typed events from SQLite storage chronologically.
+   - Evaluates detection rules and episode correlation/state transitions.
+   - Produces bit-for-bit identical `output_fingerprint` across multiple runs.
 
-3. **Similarity Scoring (`core/timeline/similarity.py`)**:
-   - `calculate_episode_similarity`: integer-only score calculation (+40 primary actor, +0..25 event types Jaccard, +0..20 detection rules, +15 duration bucket). Deterministic tie-breaking by `episode_id ASC`.
-
-4. **TimelineEngine (`core/timeline/queries.py`)**:
-   - `what_happened(from_utc, to_utc, *, actor=None, event_type=None, limit=100, cursor=None)`
-   - `what_changed_before(anchor_utc, *, lookback_seconds=3600.0, limit=100, cursor=None)`
-   - `activity_for_actor(actor_identity, from_utc, to_utc, *, limit=100, cursor=None)` (full identity filter)
-   - `similar_episodes(episode_id, *, limit=10)`
-   - `has_happened_before(rule_id, scope_key, *, before_utc)` (three-valued honest recurrence resolution)
-
-5. **Exports (`core/timeline/__init__.py`)**:
-   - All models, functions, and `TimelineEngine` exported.
+3. **Exports (`core/timeline/__init__.py`)**:
+   - `ReplayRequest`, `ReplayResult`, `SchemaDriftError`, `StoredEvidenceReplayEngine`.
 
 ---
 
 ## FILES CREATED
-- `src/cortex_v1/core/timeline/contracts.py`
-- `src/cortex_v1/core/timeline/cursors.py`
-- `src/cortex_v1/core/timeline/similarity.py`
-- `src/cortex_v1/core/timeline/queries.py`
-- `tests/test_timeline_query.py`
+- `src/cortex_v1/core/timeline/replay_contracts.py`
+- `src/cortex_v1/core/timeline/replay.py`
+- `tests/test_replay.py`
+- `tests/test_replay_schema_drift.py`
 
 ## FILES MODIFIED
 - `src/cortex_v1/core/timeline/__init__.py`
@@ -51,19 +40,18 @@
 
 ## GATE STATUS
 - ruff: PASS
-- mypy: PASS (88 source files)
-- unit & coverage: PASS (437 passed, 88% cov)
+- mypy: PASS (90 source files)
+- unit & coverage: PASS (448 passed, 88% cov)
 - integration: PASS (5 passed)
-- storage: PASS (72 passed)
+- storage: PASS (81 passed)
 
 ---
 
 ## NEXT EXACT ATOMIC TASK
-**P3.9 — Deterministic Replay Harness Over Stored Evidence**
+**P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats**
 
-**FILES I MAY TOUCH (P3.9):**
-- `src/cortex_v1/core/timeline/replay.py` [NEW]
-- `src/cortex_v1/core/timeline/__init__.py` [MODIFY]
-- `tests/test_stored_evidence_replay.py` [NEW]
+**FILES I MAY TOUCH (P3.10):**
+- `src/cortex_v1/cli.py` [MODIFY]
+- `tests/test_cli_phase3.py` [NEW]
 
-**SPEC:** §F.13 in master build prompt.
+**SPEC:** §F.14 / §F.15 and P3.10 in master build prompt.

@@ -824,6 +824,32 @@ pytest -m integration -v  → 5 passed, 437 deselected in 10.23s
 pytest -m storage -v      → 72 passed, 370 deselected in 18.39s
 ```
 
+### P3.9 — Deterministic Replay Harness Over Stored Evidence `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Replay Contracts** | IMPLEMENTED | `src/cortex_v1/core/timeline/replay_contracts.py` | `tests/test_replay.py` |
+| **StoredEvidenceReplayEngine** | IMPLEMENTED | `src/cortex_v1/core/timeline/replay.py` | `tests/test_replay.py`, `tests/test_replay_schema_drift.py` |
+| **Timeline Package Exports** | UPDATED | `src/cortex_v1/core/timeline/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- Reads SQLite DB strictly in read-only mode (`?mode=ro`, `PRAGMA query_only = ON`); never opens writable connection.
+- Completely isolated from live system: never invokes `psutil`, never publishes or touches `EventBus`.
+- Bit-for-bit replay determinism verified twice in same process and across re-instantiations.
+- Stored `detection_id`s matched, unmatched, and new are accurately categorized.
+- Schema version drift detection: raises `SchemaDriftError` unless `allow_schema_drift=True`; lists all drifted records in `drift_notes`.
+- Mandatory `RetentionCoverage` reported on result, bounded time range strictly enforced.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 90 source files
+pytest -q --cov=cortex_v1 → 448 passed, 5 deselected in 36.17s (88% coverage)
+pytest -m integration -v  → 5 passed, 448 deselected in 10.23s
+pytest -m storage -v      → 81 passed, 372 deselected in 19.55s
+```
+
+
 
 
 

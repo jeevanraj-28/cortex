@@ -203,18 +203,18 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
   - `core/timeline/contracts.py`, `core/timeline/cursors.py`, `core/timeline/similarity.py`, `core/timeline/queries.py`.
   - Tests: `test_timeline_query.py`.
 
-### P3.9 — Deterministic Replay Harness Over Stored Evidence `[NEXT]`
-- **Scope**: Replay execution over persisted observation history asserting bit-for-bit event and detection reproduction.
+### P3.9 — Deterministic Replay Harness Over Stored Evidence `[COMPLETED]`
+- **Scope**: Replay execution over persisted observation history asserting bit-for-bit event, detection, and episode reproduction with schema drift handling and read-only isolation.
 - **Deliverables**:
-  - `core/timeline/replay.py`.
-  - Tests: `test_stored_evidence_replay.py`.
+  - `core/timeline/replay_contracts.py`, `core/timeline/replay.py`.
+  - Tests: `test_replay.py`, `test_replay_schema_drift.py`.
 
-
-### P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[PENDING]`
+### P3.10 — Operator CLI: Timeline, Episodes, Export, Verify & Storage Stats `[NEXT]`
 - **Scope**: CLI subcommands `cortex timeline`, `cortex episodes`, `cortex db verify/stats/export`.
 - **Deliverables**:
   - `cli.py` (additive commands).
   - Tests: `test_cli_phase3.py`.
+
 
 ### P3.11 — Eight Golden Scenarios (T1–T8), Crash-Recovery Verification, Docs & Exit Gate `[PENDING]`
 - **Scope**: 8 end-to-end golden scenarios (T1–T8), power-cut crash recovery tests, updated user/architecture docs, and Phase 3 exit gate.

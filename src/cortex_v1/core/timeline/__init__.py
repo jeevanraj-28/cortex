@@ -15,6 +15,12 @@ from cortex_v1.core.timeline.cursors import (
     encode_cursor,
 )
 from cortex_v1.core.timeline.queries import TimelineEngine
+from cortex_v1.core.timeline.replay import StoredEvidenceReplayEngine
+from cortex_v1.core.timeline.replay_contracts import (
+    ReplayRequest,
+    ReplayResult,
+    SchemaDriftError,
+)
 from cortex_v1.core.timeline.similarity import (
     calculate_episode_similarity,
     duration_bucket,
@@ -33,4 +39,9 @@ __all__ = [
     "calculate_episode_similarity",
     "duration_bucket",
     "TimelineEngine",
+    "SchemaDriftError",
+    "ReplayRequest",
+    "ReplayResult",
+    "StoredEvidenceReplayEngine",
 ]
+
