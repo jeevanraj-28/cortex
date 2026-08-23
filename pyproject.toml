@@ -18,6 +18,9 @@ test = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.20.0",
 ]
+tui = [
+    "textual>=0.60,<1.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -30,8 +33,13 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: marks tests that require real system interaction (deselect with '-m \"not integration\"')",
     "storage: marks tests that interact with SQLite persistence databases under tmp_path",
+    "api: marks loopback HTTP API tests",
+    "tui: marks Textual TUI tests",
+    "snapshot: marks snapshot comparison tests",
+    "bench: marks benchmark tests (excluded from default run)",
 ]
-addopts = "-m 'not integration'"
+addopts = "-m 'not integration and not bench'"
+
 
 [tool.ruff]
 line-length = 100

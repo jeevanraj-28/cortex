@@ -106,6 +106,55 @@ class EpisodeConfig:
             raise ValueError("max_merge_depth must be >= 0")
 
 
+@dataclass(frozen=True, slots=True)
+class ApiConfig:
+    """Configuration for local loopback HTTP API server."""
+
+    enabled: bool = True
+    host: str = "127.0.0.1"
+    port: int = 8787
+    allow_non_loopback: bool = False
+    token_path: str = "var/api_token"
+    max_workers: int = 4
+    read_wait_ms: int = 250
+    max_range_seconds: int = 86400
+    max_limit: int = 500
+    request_timeout_seconds: int = 10
+    shutdown_timeout_seconds: int = 5
+
+
+@dataclass(frozen=True, slots=True)
+class TuiConfig:
+    """Configuration for Textual Terminal User Interface."""
+
+    url: str = "http://127.0.0.1:8787"
+    client_timeout_seconds: int = 3
+    stale_after_seconds: int = 15
+    event_ring_size: int = 500
+    min_cols: int = 100
+    min_rows: int = 30
+
+
+@dataclass(frozen=True, slots=True)
+class ExplanationConfig:
+    """Configuration for deterministic explanation engine."""
+
+    max_range_seconds: int = 3600
+    context_padding_seconds: int = 60
+    max_events: int = 500
+    max_correlations: int = 10
+    min_correlation_score: int = 4
+    recurrence_lookback_seconds: int = 604800
+
+
+@dataclass(frozen=True, slots=True)
+class ExportConfig:
+    """Configuration for evidence export bundles."""
+
+    max_range_seconds: int = 86400
+    redact_command_lines: bool = True
+
+
 @dataclass
 class AppConfiguration:
     """Production configuration system for Cortex v1.0."""
@@ -136,6 +185,13 @@ class AppConfiguration:
     # Storage and retention settings
     storage: StorageConfig = field(default_factory=StorageConfig)
     retention: RetentionConfig = field(default_factory=RetentionConfig)
+
+    # Phase 4 presentation, api, tui, explanation, export settings
+    api: ApiConfig = field(default_factory=ApiConfig)
+    tui: TuiConfig = field(default_factory=TuiConfig)
+    explanation: ExplanationConfig = field(default_factory=ExplanationConfig)
+    export: ExportConfig = field(default_factory=ExportConfig)
+
 
     def validate(self) -> None:
         """Validate configuration values."""
@@ -189,6 +245,14 @@ class AppConfiguration:
         if "CORTEX_LOGS_DIR" in os.environ:
             logs_dir = Path(os.environ["CORTEX_LOGS_DIR"])
 
+        # Parse nested config sections
+        storage_cfg = StorageConfig(**config_data.get("storage", {})) if "storage" in config_data else StorageConfig()
+        retention_cfg = RetentionConfig(**config_data.get("retention", {})) if "retention" in config_data else RetentionConfig()
+        api_cfg = ApiConfig(**config_data.get("api", {})) if "api" in config_data else ApiConfig()
+        tui_cfg = TuiConfig(**config_data.get("tui", {})) if "tui" in config_data else TuiConfig()
+        explanation_cfg = ExplanationConfig(**config_data.get("explanation", {})) if "explanation" in config_data else ExplanationConfig()
+        export_cfg = ExportConfig(**config_data.get("export", {})) if "export" in config_data else ExportConfig()
+
         config = cls(
             name=config_data.get("name", "cortex-v1"),
             version=config_data.get("version", "1.0.0"),
@@ -205,6 +269,12 @@ class AppConfiguration:
             capability_sandboxing=config_data.get("capability_sandboxing", True),
             default_sampling_interval=float(config_data.get("default_sampling_interval", 1.0)),
             max_episode_duration=int(config_data.get("max_episode_duration", 3600)),
+            storage=storage_cfg,
+            retention=retention_cfg,
+            api=api_cfg,
+            tui=tui_cfg,
+            explanation=explanation_cfg,
+            export=export_cfg,
         )
 
         config.validate()
@@ -229,6 +299,7 @@ class AppConfiguration:
             "default_sampling_interval": self.default_sampling_interval,
             "max_episode_duration": self.max_episode_duration,
         }
+
 
     def save(self, path: Path | None = None) -> None:
         """Save configuration to TOML file."""

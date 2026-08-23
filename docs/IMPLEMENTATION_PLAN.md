@@ -228,11 +228,92 @@ All 9 tasks (P2.0–P2.8) are 100% complete and verified against all quality gat
 
 ---
 
-## Out of Scope for Phase 3
-- Textual TUI / HTTP loopback API.
-- Any AI, LLM, model provider, or reasoning engine (P4.1 NullReasoner).
-- Recommendations / autonomous actions.
+## Phase 4 — Product Surface (v0.4.0 — The Mockup Becomes Real)
+
+### P4.0 — Phase 3 Exit-Gate Verification, Surface Inventory & Scaffolding `[COMPLETED]`
+- **Scope**: Verify Phase 3 exit gate, document public API surface in `docs/PHASE3_SURFACE.md`, write ADR-020 through ADR-025, register pytest markers, add configuration sections (`[api]`, `[tui]`, `[explanation]`, `[export]`), and scaffold empty packages (`presentation`, `api`, `client`, `tui`).
+- **Deliverables**:
+  - `presentation/__init__.py`, `api/__init__.py`, `client/__init__.py`, `tui/__init__.py`.
+  - `docs/PHASE3_SURFACE.md`, `docs/adr/ADR-020` to `ADR-025`.
+  - `tests/test_phase3_surface_doc.py`, `tests/test_phase4_scaffolding.py`.
+  - Extensions in `pyproject.toml` and `core/configuration.py`.
+
+### P4.1 — Presentation Contracts & The Template Catalogue `[NEXT]`
+- **Scope**: Epistemic contracts (`EpistemicLevel`, `MissingReason`, `EvidenceChip`, `Claim`, `Explanation`, `PanelState`), versioned template catalogue (`TemplateId`, `render_template`), `format_quantity()`, `sanitize_display()`, and AST string construction linter.
+- **Deliverables**:
+  - `presentation/contracts.py`, `presentation/templates.py`, `presentation/formatting.py`, `presentation/sanitize.py`.
+  - Tests: `test_presentation_contracts.py`, `test_templates.py`, `test_sanitize.py`, `test_language_discipline_phase4.py`.
+
+### P4.2 — The Deterministic Explanation Engine (`NullReasoner`) — Core
+- **Scope**: Pure functional assessment engine generating ordered facts, integer-scored temporal correlations, lookback recurrence, and missing evidence with explicit `INSUFFICIENT_EVIDENCE` fallback.
+- **Deliverables**:
+  - `presentation/explanation/scope.py`, `facts.py`, `correlation.py`, `recurrence.py`, `engine.py`.
+  - Tests: `test_explanation_engine.py`, `test_explanation_facts.py`, `test_explanation_correlation.py`, `test_explanation_recurrence.py`.
+
+### P4.3 — Epistemic Policy Engine, Rubric & Degradation
+- **Scope**: Epistemic level derivation with hard caps, confidence rubric scoring, downgrade-only rule, and unreachable `CONCLUDED`.
+- **Deliverables**:
+  - `presentation/explanation/policy.py`, `rubric.py`.
+  - Tests: `test_epistemic_policy.py`, `test_confidence_rubric.py`.
+
+### P4.4 — View Model Assemblers & Panel State Machine
+- **Scope**: Pure view model builders for all panels and 7-state panel machine (`EMPTY`, `LOADING`, `LIVE`, `STALE`, `DEGRADED`, `ERROR`, `UNAVAILABLE`).
+- **Deliverables**:
+  - `presentation/models/**`, `presentation/panel_state.py`, `presentation/builders/**`.
+  - Tests: `test_panel_state_machine.py`, `test_view_builders.py`.
+
+### P4.5 — Operator CLI Surface: Product Commands & Honesty Banners
+- **Scope**: CLI commands `capabilities`, `observers`, `explain`, `export`, and retention coverage banners.
+- **Deliverables**:
+  - `cli.py` additive updates.
+  - Tests: `test_cli_phase4.py`.
+
+### P4.6 — Deterministic & Redacted Export Bundle
+- **Scope**: Single-file JSON and zip multi-format export bundles with formula injection escaping and SHA-256 checksum manifest.
+- **Deliverables**:
+  - `presentation/export/bundle.py`, `csv_export.py`, `sanitizer.py`.
+  - Tests: `test_export_bundle.py`, `test_csv_sanitizer.py`.
+
+### P4.7 — Loopback Read-Only HTTP API
+- **Scope**: Standard library `ThreadingHTTPServer`, 13 endpoints, local token auth, bounded queries, and `problem+json` error responses.
+- **Deliverables**:
+  - `api/server.py`, `api/routes/**`, `api/auth.py`, `api/errors.py`.
+  - Tests: `test_api_server.py`, `test_api_routes.py`, `test_api_auth.py`.
+
+### P4.8 — Stdlib HTTP Client Package & Fake Transport
+- **Scope**: Standard library `urllib.request` client and `FakeTransport` for testing without open sockets.
+- **Deliverables**:
+  - `client/http_client.py`, `client/fake_transport.py`, `client/errors.py`.
+  - Tests: `test_http_client.py`.
+
+### P4.9 — TUI Architecture, Layout, CSS & Navigation
+- **Scope**: Textual app, grid layout, header/footer, status bar, screen navigation, and theme tokens.
+- **Deliverables**:
+  - `tui/app.py`, `tui/layout.py`, `tui/styles.tcss`, `tui/screens/**`.
+  - Tests: `test_tui_layout.py`, `test_tui_navigation.py`.
+
+### P4.10 — TUI Live Panels, Command Palette & Evidence Drilldown
+- **Scope**: Live panel widgets, command palette with fixed grammar, and evidence inspection modal.
+- **Deliverables**:
+  - `tui/widgets/**`, `tui/palette.py`, `tui/inspect_modal.py`.
+  - Tests: `test_tui_widgets.py`, `test_command_palette.py`, `test_inspect_drilldown.py`.
+
+### P4.11 — Untrusted-String Defence, Golden Scenarios (U1–U10) & Degradation Matrix
+- **Scope**: Hostile string rendering tests, degradation matrix, and 10 end-to-end product golden scenarios.
+- **Deliverables**:
+  - `tests/test_untrusted_rendering.py`, `tests/test_degradation_matrix.py`, `tests/golden/phase4/**`, `tests/test_golden_phase4.py`.
+
+### P4.12 — ADR-012 Resource Benchmark, Docs & Phase 4 Exit Gate
+- **Scope**: 60-second self-metrics resource benchmark (<45MB / <120MB RSS), comprehensive user guide and architecture updates, and final Phase 4 quality gate.
+- **Deliverables**:
+  - `tests/bench_resources.py`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/BENCHMARK_RESULTS.md`.
+
+---
+
+## Out of Scope for Phase 4
+- Any AI, LLM, model provider, or reasoning engine (P4.1 NullReasoner only).
+- Natural language query parsing / free-form NLP.
+- Mutating endpoints / system actions / process termination.
 - ETW or native OS kernel drivers.
-- Process-tree reconstruction / GPU telemetry.
-- Packet payload capture (permanently forbidden).
-- Multi-process writers / cross-machine synchronization.
+- Remote / non-loopback access without explicit 3-factor opt-in.
+

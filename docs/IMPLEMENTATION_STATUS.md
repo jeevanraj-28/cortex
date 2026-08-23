@@ -919,6 +919,45 @@ pytest -m integration -v  → 5 passed, 480 deselected in 11.89s
 pytest -m storage -v      → 82 passed, 403 deselected in 29.30s
 ```
 
+---
+
+## Phase 4 — Product Surface (v0.4.0)
+
+### P4.0 — Phase 3 Exit-Gate Verification, Surface Inventory & Scaffolding `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Presentation Package** | SCAFFOLDED | `src/cortex_v1/presentation/__init__.py` | `tests/test_phase4_scaffolding.py` |
+| **API Package** | SCAFFOLDED | `src/cortex_v1/api/__init__.py` | `tests/test_phase4_scaffolding.py` |
+| **Client Package** | SCAFFOLDED | `src/cortex_v1/client/__init__.py` | `tests/test_phase4_scaffolding.py` |
+| **TUI Package** | SCAFFOLDED | `src/cortex_v1/tui/__init__.py` | `tests/test_phase4_scaffolding.py` |
+| **Surface Inventory** | CREATED | `docs/PHASE3_SURFACE.md` | `tests/test_phase3_surface_doc.py` |
+| **ADR-020 Loopback Transport** | WRITTEN | `docs/adr/ADR-020-loopback-api-transport.md` | — |
+| **ADR-021 Process Split** | WRITTEN | `docs/adr/ADR-021-process-split-and-client-boundary.md` | — |
+| **ADR-022 Templates & NullReasoner** | WRITTEN | `docs/adr/ADR-022-deterministic-explanation-and-templates.md` | — |
+| **ADR-023 Epistemic UI & Access** | WRITTEN | `docs/adr/ADR-023-epistemic-ui-contract-and-accessibility.md` | — |
+| **ADR-024 Mockup Deviations** | WRITTEN | `docs/adr/ADR-024-mockup-deviations.md` | — |
+| **ADR-025 Untrusted String Defense** | WRITTEN | `docs/adr/ADR-025-untrusted-string-rendering.md` | — |
+| **Configuration Extensions** | EXTENDED | `src/cortex_v1/core/configuration.py` | `tests/test_phase4_scaffolding.py` |
+| **Pyproject Extensions** | EXTENDED | `pyproject.toml` | `tests/test_phase4_scaffolding.py` |
+
+#### Phase 4 Baseline Numbers
+- **Tests**: 489 passed, 5 deselected (integration)
+- **Coverage**: 86% (6377 stmts, 886 miss)
+- **Source files**: 98 (up from 94)
+- **Pytest markers registered**: `integration`, `storage`, `api`, `tui`, `snapshot`, `bench`
+- **Optional dependencies declared**: `tui = ["textual>=0.60,<1.0"]`
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 98 source files
+pytest -q --cov=cortex_v1 → 489 passed, 5 deselected in 47.98s (86% coverage)
+pytest -m integration -v  → 5 passed, 489 deselected in 12.08s
+pytest -m storage -v      → 82 passed, 412 deselected in 20.10s
+```
+
+
 
 
 
