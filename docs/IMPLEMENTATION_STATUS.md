@@ -75,6 +75,39 @@ pytest -q --cov=cortex_v1 → 193 passed, 5 deselected in 12.01s, 88% coverage
 pytest -m integration -v  → 5 passed, 193 deselected in 8.82s
 ```
 
+### P2.3 — Observation → Event Promotion Pipeline `[COMPLETED]`
+
+| Component | Status | Source Path | Test Path |
+|---|---|---|---|
+| **Scheduler Extension** | EXTENDED | `src/cortex_v1/core/scheduler.py` | `tests/test_scheduler_result_sink.py` |
+| **MetricSeriesBuffer** | IMPLEMENTED | `src/cortex_v1/core/events/metric_series.py` | `tests/test_metric_series.py` |
+| **Promoter Base Protocol** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/base.py` | `tests/test_promoters_all.py` |
+| **CPU Promoter** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/cpu.py` | `tests/test_promoters_all.py` |
+| **Memory Promoter** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/memory.py` | `tests/test_promoters_all.py` |
+| **Process Promoter** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/process.py` | `tests/test_promoters_all.py` |
+| **Network Promoter** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/network.py` | `tests/test_promoters_all.py` |
+| **Disk Promoter** | IMPLEMENTED | `src/cortex_v1/core/events/promoters/disk.py` | `tests/test_promoters_all.py` |
+| **Promotion Pipeline** | IMPLEMENTED | `src/cortex_v1/core/events/pipeline.py` | `tests/test_pipeline.py` |
+| **Events Package Exports** | UPDATED | `src/cortex_v1/core/events/__init__.py` | `tests/test_imports.py` |
+
+#### Key facts
+- All 5 domain promoters turn `ObservationResult[T]` snapshots into versioned, typed, immutable `Event[T]` envelopes.
+- Universal promoter rules: resets baseline on gap (`UNAVAILABLE`/`FAILED`), marks first post-gap event `Completeness.PARTIAL` with note `"baseline reset after observation gap"`, all events carry valid provenance IDs.
+- `ProcessPromoter`: identity is `(pid, create_time_epoch)`, PID reuse treated as exit + start, non-child exit codes `None` with `exit_code_availability="NOT_OBSERVABLE"`.
+- `CpuPromoter`: 2-state machine (`BELOW`/`ABOVE`) with configurable hysteresis and consecutive sample confirmation.
+- `MemoryPromoter`: pressure derived solely from available bytes percentage (cache is not pressure).
+- `NetworkPromoter` & `DiskPromoter`: counter reset detection without negative rates; disk throughput computed over actual elapsed monotonic seconds.
+- `MetricSeriesBuffer`: bounded time-series ring per metric key with FIFO sample eviction and LRU key eviction.
+- `EventPromotionPipeline`: routes results by observer name to promoters and publishes to `EventBus`.
+
+#### Verification Output
+```text
+ruff check .  → All checks passed!
+mypy src      → Success: no issues found in 41 source files
+pytest -q --cov=cortex_v1 → 224 passed, 5 deselected in 17.02s, 87% coverage
+pytest -m integration -v  → 5 passed, 224 deselected in 13.03s
+```
+
 ## Phase 1 — Foundation & Observers
 
 ### 1. Implemented Components & Real File Paths

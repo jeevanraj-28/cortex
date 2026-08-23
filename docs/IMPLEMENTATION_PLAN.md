@@ -88,7 +88,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/events/subscriber_queue.py`: `_SubscriberQueue` with coalescing.
   - Tests: `test_event_bus.py`, `test_subscriber_queue.py`.
 
-### P2.3 — Observation → Event Promotion Pipeline `[NEXT]`
+### P2.3 — Observation → Event Promotion Pipeline `[COMPLETED]`
 - **Scope**: Turn `ObservationResult[T]` into events with hysteresis and counter-reset handling.
 - **Deliverables**:
   - `scheduler.py`: One minimal extension (optional result sink protocol).
@@ -97,7 +97,7 @@ This document defines the roadmap and atomic milestones for Cortex.
   - `core/events/metric_series.py`: Bounded ring buffer.
   - Tests: `test_pipeline.py`, `test_promoters_*.py`, `test_metric_series.py`, `test_scheduler_result_sink.py`.
 
-### P2.4 — Detection Contracts + Engine + Evidence Window `[PENDING]`
+### P2.4 — Detection Contracts + Engine + Evidence Window `[NEXT]`
 - **Scope**: Deterministic evaluation harness before any rule exists.
 - **Deliverables**:
   - `core/detection/contracts.py`: `Severity`, `Confidence`, `Detection`, `EvidenceRef`.

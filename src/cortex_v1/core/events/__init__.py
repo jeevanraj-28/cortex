@@ -1,8 +1,8 @@
 """Cortex Phase 2 — Event backbone package.
 
 Contains event envelope, typed payloads, canonical serialization,
-deterministic ID generation, bounded two-lane event bus, and
-observation-to-event promoters.
+deterministic ID generation, bounded two-lane event bus, observation-to-event promoters,
+and promotion pipeline.
 """
 from __future__ import annotations
 
@@ -32,6 +32,10 @@ from cortex_v1.core.events.ids import (
     SequentialIdGenerator,
     Uuid5IdGenerator,
 )
+from cortex_v1.core.events.metric_series import (
+    MetricSample,
+    MetricSeriesBuffer,
+)
 from cortex_v1.core.events.payloads import (
     CpuThresholdCrossedPayload,
     DiskActivityChangedPayload,
@@ -40,6 +44,17 @@ from cortex_v1.core.events.payloads import (
     NetworkConnectionOpenedPayload,
     ProcessExitedPayload,
     ProcessStartedPayload,
+)
+from cortex_v1.core.events.pipeline import (
+    EventPromotionPipeline,
+)
+from cortex_v1.core.events.promoters import (
+    CpuPromoter,
+    DiskPromoter,
+    MemoryPromoter,
+    NetworkPromoter,
+    ProcessPromoter,
+    SamplePromoter,
 )
 from cortex_v1.core.events.serialization import (
     canonical_json,
@@ -88,4 +103,16 @@ __all__ = [
     "BusStatsSnapshot",
     "BusStoppedError",
     "EventBus",
+    # metric series
+    "MetricSample",
+    "MetricSeriesBuffer",
+    # promoters
+    "SamplePromoter",
+    "CpuPromoter",
+    "MemoryPromoter",
+    "ProcessPromoter",
+    "NetworkPromoter",
+    "DiskPromoter",
+    # pipeline
+    "EventPromotionPipeline",
 ]

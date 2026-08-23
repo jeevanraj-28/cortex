@@ -126,6 +126,17 @@ class SchedulableObserver(Protocol):
 
 
 # ---------------------------------------------------------------------------
+# Observation Sink Protocol
+# ---------------------------------------------------------------------------
+
+class ObservationSink(Protocol):
+    """Interface for receiving observation results from the scheduler."""
+
+    def handle_result(self, result: ObservationResult[Any]) -> None:
+        ...
+
+
+# ---------------------------------------------------------------------------
 # Backoff Helper
 # ---------------------------------------------------------------------------
 
@@ -177,15 +188,21 @@ class ObservationScheduler:
         self,
         clock: Clock | None = None,
         random_gen: RandomGenerator | None = None,
+        result_sink: ObservationSink | None = None,
     ) -> None:
         self._clock: Clock = clock or SystemClock()
         self._random: RandomGenerator = random_gen or SystemRandom()
+        self._result_sink: ObservationSink | None = result_sink
         self._registrations: dict[str, ObserverRegistration] = {}
         self._is_running: bool = False
 
     @property
     def clock(self) -> Clock:
         return self._clock
+
+    @property
+    def result_sink(self) -> ObservationSink | None:
+        return self._result_sink
 
     @property
     def is_running(self) -> bool:
@@ -332,6 +349,13 @@ class ObservationScheduler:
                         reg.results_sink(result)
                     except Exception as sink_err:
                         logger.error(f"Results sink error for '{obs.name}': {sink_err}")
+                if self._result_sink is not None:
+                    try:
+                        self._result_sink.handle_result(result)
+                    except Exception as sink_err:
+                        logger.error(
+                            f"Global result sink error for '{obs.name}': {sink_err}"
+                        )
 
             # 3. Calculate delay before next attempt
             if reg.health.consecutive_failures > 0:
