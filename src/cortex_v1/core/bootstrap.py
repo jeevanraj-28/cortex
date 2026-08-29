@@ -6,8 +6,10 @@ persistence subscriber, recursion guard, and self-monitoring.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import sys
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -131,6 +133,8 @@ class CortexApplication:
         self._api_server = api_server
         self._initialized: bool = False
         self._running: bool = False
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._loop_thread: threading.Thread | None = None
 
     @property
     def api_server(self) -> Any:
@@ -268,11 +272,43 @@ class CortexApplication:
         if not self._initialized:
             self.initialize()
 
+        if self._running:
+            return
+
         if self._storage_engine._writer is None:
             self._storage_engine.start()
 
         if self._api_server is not None:
             self._api_server.start()
+
+        # Start dedicated background asyncio loop for event bus and observer scheduler
+        loop_ready = threading.Event()
+        self._loop = asyncio.new_event_loop()
+
+        def _run_event_loop() -> None:
+            assert self._loop is not None
+            asyncio.set_event_loop(self._loop)
+            loop_ready.set()
+            self._loop.run_forever()
+
+        self._loop_thread = threading.Thread(
+            target=_run_event_loop,
+            name="cortex-async-loop",
+            daemon=True,
+        )
+        self._loop_thread.start()
+        loop_ready.wait(timeout=5.0)
+
+        # Schedule and start event bus consumers and observer loops
+        try:
+            future_bus = asyncio.run_coroutine_threadsafe(self._event_bus.start(), self._loop)
+            future_bus.result(timeout=5.0)
+            future_sched = asyncio.run_coroutine_threadsafe(self._scheduler.start(), self._loop)
+            future_sched.result(timeout=5.0)
+        except Exception as exc:
+            self._logger.error(f"Failed to start async event bus or scheduler: {exc}", exc_info=True)
+            self.stop()
+            raise
 
         self._running = True
         self._logger.info("Cortex application runtime started")
@@ -283,13 +319,57 @@ class CortexApplication:
             return
 
         self._logger.info("Stopping Cortex application...")
+
+        # 1. Stop observation scheduler on the event loop (halts new observations)
+        if self._loop is not None and self._loop.is_running():
+            try:
+                future_stop_sched = asyncio.run_coroutine_threadsafe(self._scheduler.stop(), self._loop)
+                future_stop_sched.result(timeout=5.0)
+            except Exception as exc:
+                self._logger.warning(f"Error stopping observation scheduler: {exc}")
+
+            # 2. Drain event bus (delivers all queued events to subscriber)
+            try:
+                future_drain = asyncio.run_coroutine_threadsafe(self._event_bus.drain(timeout=5.0), self._loop)
+                future_drain.result(timeout=5.0)
+            except Exception as exc:
+                self._logger.warning(f"Error draining event bus: {exc}")
+
+            # 3. Stop event bus consumers
+            try:
+                future_stop_bus = asyncio.run_coroutine_threadsafe(self._event_bus.stop(), self._loop)
+                future_stop_bus.result(timeout=5.0)
+            except Exception as exc:
+                self._logger.warning(f"Error stopping event bus: {exc}")
+
+            # 4. Stop and join event loop thread
+            self._loop.call_soon_threadsafe(self._loop.stop)
+            if self._loop_thread is not None and self._loop_thread.is_alive():
+                self._loop_thread.join(timeout=5.0)
+
+            self._loop = None
+            self._loop_thread = None
+
+        # 5. Stop HTTP API server
         if self._api_server is not None:
-            self._api_server.stop()
+            try:
+                self._api_server.stop()
+            except Exception as exc:
+                self._logger.warning(f"Error stopping API server: {exc}")
 
+        # 6. Unload plugins
         for name in list(self._plugin_loader.loaded_plugins.keys()):
-            self._plugin_loader.unload(name)
+            try:
+                self._plugin_loader.unload(name)
+            except Exception as exc:
+                self._logger.warning(f"Error unloading plugin '{name}': {exc}")
 
-        self._storage_engine.stop(timeout_seconds=5.0)
+        # 7. Stop storage engine (drains StorageWriter work queue and closes connections)
+        try:
+            self._storage_engine.stop(timeout_seconds=5.0)
+        except Exception as exc:
+            self._logger.warning(f"Error stopping storage engine: {exc}")
+
         self._running = False
         self._logger.info("Cortex application stopped")
 
@@ -334,12 +414,14 @@ def create_app(
     if use_mock_adapter:
         system_adapter: SystemAdapter = MockSystemAdapter()
         self_metrics_reader = MockSelfMetricsReader()
-    elif sys.platform == "win32":
-        system_adapter = PsutilSystemAdapter()
-        self_metrics_reader = PsutilSelfMetricsReader()
     else:
-        system_adapter = MockSystemAdapter()
-        self_metrics_reader = MockSelfMetricsReader()
+        try:
+            system_adapter = PsutilSystemAdapter()
+            self_metrics_reader = PsutilSelfMetricsReader()
+        except Exception as exc:
+            logger.warning(f"Failed to initialize PsutilSystemAdapter: {exc}. Falling back to MockSystemAdapter.")
+            system_adapter = MockSystemAdapter()
+            self_metrics_reader = MockSelfMetricsReader()
 
     self_identity = self_metrics_reader.get_self_identity()
     recursion_guard = RecursionGuard(self_identity=self_identity)
