@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from cortex_v1.core.configuration import ExplanationConfig
 from cortex_v1.presentation.contracts import (
@@ -69,15 +70,18 @@ class NullReasonerEngine:
         latest_retained_utc: datetime | None,
         similar_count: int = 0,
         now_utc: datetime,
+        episode_range_resolver: Callable[[str], tuple[datetime, datetime]] | None = None,
     ) -> Explanation:
         """Assemble deterministic Explanation from candidate facts and retention state."""
         # 1. Scope validation & clamping
+        resolver = episode_range_resolver or (lambda ep_id: (now_utc - timedelta(minutes=15), now_utc))
         eff_from, eff_to, banner = validate_and_clamp_scope(
             scope,
             earliest_retained_utc=earliest_retained_utc,
             latest_retained_utc=latest_retained_utc,
             max_range_seconds=self._config.max_range_seconds,
             padding_seconds=self._config.context_padding_seconds,
+            episode_range_resolver=resolver,
         )
 
         # 2. Extract facts of record

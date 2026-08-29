@@ -12,8 +12,16 @@ config/
 data/
 logs/
 plugins/
+var/
+cortex.db
+cortex.db-shm
+cortex.db-wal
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
+
+# IDE
+.vscode/
+.idea/

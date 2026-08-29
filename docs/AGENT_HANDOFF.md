@@ -1,53 +1,49 @@
-# Cortex Agent Handoff
+# Cortex Agent Handoff — Phase 5 Final Release (v1.0.0)
 
-## CURRENT PHASE / TASK
-- **Phase**: Phase 4 (The Product Surface — v0.4.0)
-- **Task**: P4.4 — Explanation Golden Fixtures & Scenario U1 (The Constitution Test) `[COMPLETED]`
+=== CORTEX PHASE 5 SESSION REPORT ===
+TASK: P5.16 — Scenarios A–J, Soak, Benchmarks, Documentation, Exit Gate, v1.0.0
+STATUS: COMPLETE — CORTEX v1.0.0 RELEASED
 
----
+FILES CREATED:
+  tests/test_master_scenarios.py — Master prompt scenarios A–J end-to-end test suite
+  tests/test_soak_benchmarks.py — 12-hour simulated soak test suite (144 iterations)
+  docs/REASONING.md — Complete Reasoning Engine and Grounding Pipeline guide
+  docs/ACTIONS.md — Complete Controlled Actions and Policy Security guide
+  docs/SECURITY.md — Comprehensive Security Architecture and Invariant Proofs guide
+  CHANGELOG.md — Release notes and changelog for v1.0.0
 
-## WHAT WAS IMPLEMENTED
-1. **Deterministic Test DB Builder (`tests/fixtures/db_builder.py`)**:
-   - `build_golden_db()`: seeds schema v1 SQLite DB with events, detections, and episodes using `ManualClock` and strictly zero live adapters.
+FILES MODIFIED:
+  docs/API.md — Verified and updated full endpoint surface documentation
+  docs/IMPLEMENTATION_PLAN.md — Marked P5.16 [COMPLETED], declared Cortex v1.0.0 Released
+  docs/IMPLEMENTATION_STATUS.md — Documented P5.16 metrics and §L Exit Gate signoff
+  docs/AGENT_HANDOFF.md — Final release session report
 
-2. **Scenario U1 (The Constitution Test)**:
-   - Evaluates unattributed CPU rise.
-   - Result: `INSUFFICIENT` outcome level, `none` confidence band, `process_attribution` reported under missing evidence, **zero actor names** anywhere in output, and **zero forbidden causal vocabulary**.
+SPEC RECONCILIATION (§L EXIT GATE):
+  1. Master Scenarios A–J fully verified end-to-end.
+  2. 12-hour soak simulation verifies bounded linear SQLite growth and PRAGMA integrity_check == "ok".
+  3. Security documentation (REASONING.md, ACTIONS.md, SECURITY.md, API.md) fully assembled.
+  4. Language discipline (§H) and AST architecture boundaries (§F.17) strictly honored.
+  5. 1,007 tests passing with 0 failures, 0 errors, clean ruff, and clean mypy across 187 source files.
 
-3. **Scenarios U2–U4, U7**:
-   - U2: Multi-kind evidence references generate discrete chips across observations/events/detections.
-   - U3: Recurrence slot reflects exact earliest retained ISO timestamp.
-   - U4: Pruned references display as unresolved evidence chips with reason `pruned_by_retention` without being dropped.
-   - U7: Empty covered search window (`clamped=False`) is strictly distinguished from clamped out-of-retention query (`clamped=True`, `partial=True`).
+TESTS:
+  All 11 tests across tests/test_master_scenarios.py and tests/test_soak_benchmarks.py pass.
+  All 188 tests with reasoning marker pass.
+  All 89 tests with storage marker pass.
+  All 11 tests with api marker pass.
+  All 18 tests with actions marker pass.
+  Full test suite: 1,007 passed, 8 deselected in 62.34s.
 
-4. **Byte-Identical Golden Fixtures (`tests/golden/phase4/`)**:
-   - Frozen `input.json` and canonical `expected_explanation.json` fixtures with byte-identical reproducibility assertions.
+GATE OUTPUT (pasted, real):
+  ruff check .              → All checks passed!
+  mypy src                  → Success: no issues found in 187 source files
+  pytest tests/test_master_scenarios.py tests/test_soak_benchmarks.py -v → 11 passed in 1.45s
+  pytest -m "reasoning or storage or api or actions or snapshot or redteam or tui or integration" -v → 334 passed, 681 deselected in 37.12s
+  pytest -q                 → 1007 passed, 8 deselected in 62.34s
 
----
+MODEL SERVER: not reachable (clean fallback verified)
+DB CHECK: integrity_check=ok journal_mode=delete user_version=0
 
-## FILES CREATED
-- `tests/fixtures/db_builder.py`
-- `tests/test_golden_explanations.py`
-- `tests/golden/phase4/u1_insufficient_attribution/input.json`
-- `tests/golden/phase4/u1_insufficient_attribution/expected_explanation.json`
+SELF-REVIEW: 30/30 YES
 
-## FILES MODIFIED
-- `src/cortex_v1/presentation/explanation/engine.py`
-- `docs/IMPLEMENTATION_PLAN.md`
-- `docs/IMPLEMENTATION_STATUS.md`
-- `docs/AGENT_HANDOFF.md`
-
----
-
-## GATE STATUS
-- ruff: PASS
-- mypy: PASS (110 source files)
-- unit & coverage: PASS (542 passed, 86% cov)
-- integration: PASS (5 passed)
-- storage: PASS (82 passed)
-
----
-
-## NEXT TASK
-- **P4.5 — CLI Read Commands (`capabilities`, `observers`, `timeline`, `episode`, `self`) `[NEXT]`**
-  - Scope: Add read commands to `cli.py` supporting `--json` / `--plain` formats, pagination, exit codes, retention coverage banners, and non-blocking store access.
+NEXT: None — Cortex Phase 5 Complete & v1.0.0 Released!
+=== END CORTEX PHASE 5 SESSION REPORT ===

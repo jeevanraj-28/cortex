@@ -42,7 +42,15 @@ class StorageEngine:
         random_gen: RandomGenerator | None = None,
     ) -> None:
         self._config = config
-        self._db_path = config.database_path.resolve()
+        path_str = str(config.database_path)
+        if path_str.startswith(r"\\") or path_str.startswith("//"):
+            self._db_path = config.database_path
+        else:
+            try:
+                self._db_path = config.database_path.resolve()
+            except OSError:
+                self._db_path = config.database_path
+
         self._clock = clock or SystemClock()
         self._random = random_gen or SystemRandom()
 

@@ -16,6 +16,16 @@ from typing import Any
 
 import click
 
+from cortex_v1.cli_commands import (
+    explain_cmd,
+    export_cmd,
+    model_cmd,
+    reason_cmd,
+    recommendations_cmd,
+    register_read_commands,
+    tui_command,
+)
+from cortex_v1.cli_commands.actions import action_cli
 from cortex_v1.core.bootstrap import create_app
 from cortex_v1.core.configuration import RetentionConfig
 from cortex_v1.core.contracts import CapabilityStatus
@@ -261,6 +271,10 @@ def timeline_cmd(
     to_dt = _parse_iso(to_iso)
     if from_dt is None or to_dt is None:
         raise click.BadParameter("Both --from and --to are required")
+
+    if limit > 500:
+        click.echo("Error: --limit must be <= 500", err=True)
+        sys.exit(2)
 
     evt_type = event_type
 
@@ -1102,6 +1116,21 @@ def config_export(ctx: click.Context, fmt: str, out_path: str | None) -> None:
             json.dump(app.config.to_dict(), f, indent=2)
 
     click.echo(f"Configuration exported to '{target_path}'.")
+
+
+# ── Extension point 2: P4.5, P4.6 & P4.9 CLI commands (additive; do NOT modify above) ──
+register_read_commands(cli)
+cli.add_command(explain_cmd)
+cli.add_command(export_cmd)
+cli.add_command(tui_command)
+cli.add_command(reason_cmd)
+cli.add_command(model_cmd)
+cli.add_command(recommendations_cmd)
+cli.add_command(action_cli)
+# ── End extension point 2 ──
+
+
+
 
 
 def main() -> None:

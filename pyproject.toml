@@ -37,8 +37,13 @@ markers = [
     "tui: marks Textual TUI tests",
     "snapshot: marks snapshot comparison tests",
     "bench: marks benchmark tests (excluded from default run)",
+    "reasoning: marks Phase 5 reasoning and provider tests",
+    "actions: marks Phase 5 action policy and execution tests",
+    "redteam: marks Phase 5 prompt injection and safety corpus tests",
+    "livemodel: marks tests that require a live reachable model server (excluded from default run)",
 ]
-addopts = "-m 'not integration and not bench'"
+addopts = "-m 'not integration and not bench and not livemodel'"
+pythonpath = ["tests"]
 
 
 [tool.ruff]

@@ -21,6 +21,13 @@ EXPECTED_TABLES = frozenset([
     "detections",
     "evidence_links",
     "health_metrics",
+    "reasoning_requests",
+    "reasoning_outcomes",
+    "recommendations",
+    "action_proposals",
+    "action_approvals",
+    "action_executions",
+    "action_audit",
 ])
 
 EXPECTED_INDEXES = frozenset([
@@ -42,7 +49,20 @@ EXPECTED_INDEXES = frozenset([
     "idx_detections_episode",
     "idx_evidence_links_identifier",
     "idx_health_key_time",
+    "idx_reasoning_requests_created",
+    "idx_reasoning_requests_status",
+    "idx_reasoning_outcomes_request",
+    "idx_reasoning_outcomes_created",
+    "idx_recommendations_created_at",
+    "idx_recommendations_risk_tier",
+    "idx_action_proposals_created",
+    "idx_action_approvals_proposal",
+    "idx_action_executions_proposal",
+    "idx_action_audit_proposal",
 ])
+
+
+
 
 
 @pytest.mark.storage

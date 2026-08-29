@@ -1,141 +1,109 @@
-# Cortex v1.0 User & Operator Guide
+# Cortex User Guide (v1.0.0 / Phase 4)
 
-Cortex is a local-first, event-driven intelligence layer that observes system state, promotes structured telemetry events across two bounded lanes, evaluates transparent evidence-linked detection rules, correlates events into behavioral episodes, and provides a queryable timeline backed by SQLite with strict retention honesty.
+Welcome to the **Cortex** operator guide. This guide explains how to operate the Cortex daemon, interact with the Terminal User Interface (TUI), understand epistemic assessments, inspect backing evidence, and execute palette commands.
 
 ---
 
-## 1. Installation & Environment
+## 1. Quick Start
 
-Run Cortex using the CLI entry point or Python module:
+### 1.1 Starting the Daemon
 ```bash
-cortex --help
-python -m cortex_v1.cli --help
-```
-
-To run Cortex as a continuous daemon or for a fixed duration:
-```bash
+# Start the Cortex live daemon (runs continuously)
 cortex run
+
+# Or run for a fixed duration (e.g. 60 seconds)
 cortex run --duration 60
+
+# Verify daemon and observer health
+cortex status
 ```
+
+
+### 1.2 Launching the TUI
+```bash
+# Launch the interactive Textual terminal user interface
+cortex tui
+
+# Or connect to a custom URL / token
+cortex tui --url http://127.0.0.1:8787 --token <token>
+```
+
+> [!NOTE]
+> Minimum terminal window dimensions for the TUI are **100 columns × 30 rows**. If your terminal is smaller, an explicit resize overlay will be displayed.
 
 ---
 
-## 2. Core Operator CLI Commands
+## 2. Navigating the TUI
 
-### 2.1 Diagnostics, Health & Status
-- **Check host capabilities, permissions, and mechanisms**:
-  ```bash
-  cortex doctor
-  cortex doctor --json
-  ```
-- **Display scheduler, observer health, and persistence telemetry**:
-  ```bash
-  cortex status
-  cortex status --json
-  ```
+The Cortex TUI layout is divided into three primary regions:
+1. **Header Bar**: Displays daemon health (`OK`/`DOWN`), storage status (`OK`/`DEGRADED`), retention window coverage, and permanent reasoning status badge (`REASONING: OFFLINE (deterministic)`).
+2. **Navigation Sidebar**: Quick access to sections (`[1] Overview`, `[2] Timeline`, `[3] Episodes`, `[4] Processes`, `[5] Errors`, `[6] System`, `[7] Self`).
+3. **Data Grid**: 6 responsive live data panels.
+4. **Command Palette (`Cortex>`)**: Fixed-grammar command execution prompt.
 
-### 2.2 Chronological Timeline Queries (§F.12)
-Query the chronological timeline with keyset pagination and retention coverage metadata:
-- **Range query with honesty banner**:
-  ```bash
-  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z
-  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --json
-  ```
-- **Filter by actor or event type**:
-  ```bash
-  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --actor "pid:1234@1700000000.000000"
-  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --type "process.started"
-  ```
-- **Keyset pagination**:
-  ```bash
-  cortex timeline --from 2026-08-23T10:00:00Z --to 2026-08-23T12:00:00Z --limit 20 --cursor "<cursor_token>"
-  ```
-
-### 2.3 Episode Correlation & Inspection (§F.11)
-- **List behavioral episodes**:
-  ```bash
-  cortex episodes
-  cortex episodes --state open
-  cortex episodes --state closed --since 2026-08-23T00:00:00Z --json
-  ```
-- **Inspect detailed episode evidence and provenance**:
-  ```bash
-  cortex episode <episode_id>
-  cortex episode <episode_id> --json
-  ```
-- **Find structurally similar episodes**:
-  ```bash
-  cortex similar <episode_id>
-  cortex similar <episode_id> --limit 5 --json
-  ```
-
-### 2.4 Pattern Recurrence (§F.12)
-- **Query three-valued recurrence answer (`yes`, `no_within_retention`, `unknown_insufficient_coverage`)**:
-  ```bash
-  cortex recurrence --rule rapid_spawn.v1 --scope "img:worker.exe"
-  cortex recurrence --rule rapid_spawn.v1 --scope "img:worker.exe" --json
-  ```
-
-### 2.5 Deterministic Replay (§F.13)
-- **In-memory scenario file replay**:
-  ```bash
-  cortex replay tests/golden/rapid_spawn.json
-  cortex replay tests/golden/rapid_spawn.json --json
-  ```
-- **Stored database evidence replay**:
-  ```bash
-  cortex replay --from 2026-08-23T10:00:00Z --to 2026-08-23T11:00:00Z
-  cortex replay --from 2026-08-23T10:00:00Z --to 2026-08-23T11:00:00Z --allow-schema-drift --json
-  ```
-
-### 2.6 Storage Database Maintenance (§F.7, §F.8)
-- **Display storage telemetry and row counts**:
-  ```bash
-  cortex db stats
-  cortex db stats --json
-  ```
-- **Perform WAL checkpoint**:
-  ```bash
-  cortex db checkpoint
-  cortex db checkpoint --json
-  ```
-- **Run SQLite integrity check**:
-  ```bash
-  cortex db integrity-check
-  cortex db integrity-check --json
-  ```
-- **Prune expired data according to retention policy**:
-  ```bash
-  cortex db prune --dry-run
-  cortex db prune --confirm
-  ```
-
-### 2.7 Internal Resource & Budget Telemetry (§F.14, ADR-012)
-- **Display self-resource consumption against ADR-012 budget (<0.5% CPU, <45MB RSS)**:
-  ```bash
-  cortex self
-  cortex self --json
-  ```
-
-### 2.8 Event Stream & Detection Tail
-- **Inspect events and detections from database or ring buffer**:
-  ```bash
-  cortex events tail --count 20 --source db
-  cortex events tail --count 20 --source ring
-  cortex detect tail --count 10 --source db
-  cortex detect tail --count 10 --source ring
-  ```
+### Keybindings
+- `1` – `7`: Switch active navigation tab.
+- `Tab` / `Shift+Tab`: Cycle focus between data panels.
+- `Enter`: Inspect backing evidence for the focused panel/claim.
+- `r`: Trigger an immediate background refresh of all panels.
+- `?`: Display command palette syntax and keymap help.
+- `q`: Exit the TUI.
 
 ---
 
-## 3. Retention Honesty Principle
+## 3. The Epistemic Contract
 
-Every timeline, episode, or event query in Cortex includes a mandatory **Retention Coverage Window** header in human output:
-```text
-Retained window: 2026-08-16T10:00:00+00:00 to 2026-08-23T10:00:00+00:00. Records outside this window were removed by retention, not absent from the system.
-```
-When a query requested range extends beyond the earliest retained record, Cortex explicitly flags:
-```text
-PARTIAL COVERAGE: requested range starts 3d before the earliest retained record
-```
-Cortex never answers "nothing happened" when it simply lacks data due to retention.
+Cortex adheres to strict epistemic honesty. Every statement produced by the explanation engine is classified into one of four verified levels:
+
+| Level | Badge Glyph | Meaning |
+|---|---|---|
+| **OBSERVED** | `● OBSERVED` | A direct metric or event recorded by observers with at least one direct backing reference. |
+| **CORRELATED** | `◈ CORRELATED` | Two or more recorded items sharing a verified temporal or process-identity relation. |
+| **HYPOTHESIZED** | `◇ HYPOTHESIS` | A candidate correlation with stated alternative explanations and missing evidence lists. |
+| **INSUFFICIENT** | `○ INSUFFICIENT EVIDENCE` | Available evidence is inadequate to support a correlation. **Names no actor and offers no cause.** |
+| **CONCLUDED** | — | **Strictly unreachable in Phase 4.** |
+
+### Confidence Bands
+Confidence is strictly expressed as ordinal bands (**Low**, **Medium**, **High**, **Inconclusive**). Cortex never displays speculative percentage numbers next to confidence.
+
+---
+
+## 4. Evidence Drill-Down
+
+Every claim, process row, and timeline event exposes backing evidence references. 
+
+- Press `Enter` on `CURRENT ASSESSMENT` to open the **Evidence Drill-Down Modal**.
+- The modal reveals:
+  - **Kind**: `OBS` (Observation), `EVT` (Timeline Event), `DET` (Detection), `EP` (Episode).
+  - **ID**: Canonical identifier.
+  - **Occurred At**: UTC timestamp.
+  - **Resolution**: `resolved`, `pruned_by_retention`, or `reference_not_found`.
+  - **Details / Reason**: Direct excerpt or explicit pruning reason.
+
+---
+
+## 5. Command Palette Grammar
+
+The `Cortex>` prompt at the bottom of the interface accepts instructions strictly formatted according to the fixed grammar (§F.15.2):
+
+| Command Example | Action |
+|---|---|
+| `help` or `?` | Display valid command syntax. |
+| `explain last 15m` | Generate epistemic assessment over the last 15 minutes (max 1h). |
+| `explain episode ep-12345678` | Generate assessment for a specific episode. |
+| `timeline last 5m` | Display timeline events for the past 5 minutes. |
+| `actor 4812` | Filter timeline and metrics for PID 4812. |
+| `actor 4812 started 2026-08-28T04:00:00Z` | Precise actor lookup using (PID, start_time) identity. |
+| `filter type process_spawned` | Filter live event stream to specified event type. |
+| `filter clear` | Clear active stream filters. |
+| `refresh` | Immediately refresh all panel data. |
+| `quit` or `exit` | Terminate the TUI session. |
+
+---
+
+## 6. What Cortex Will Never Do
+
+1. **Never Hallucinate**: No natural language guessing or LLM free-text inference.
+2. **Never Fabricate Data**: Missing or unprobed metrics render `NOT_MEASURED` or `REQUIRES_ELEVATION`, never `0` or blank.
+3. **Never Confuse Process Identity**: Processes are tracked strictly by `(PID, start_time)` tuple, preventing false attribution across PID recycling.
+4. **Never Interpolate Gaps**: Sparklines render missing data as true gaps, never fake connecting lines.

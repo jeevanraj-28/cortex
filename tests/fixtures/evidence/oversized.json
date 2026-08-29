@@ -1,0 +1,6 @@
+{
+  "expected_exception": "EvidenceBudgetExceeded",
+  "measured_chars": 3042,
+  "cap": 800,
+  "error_message": "Evidence package character size (3042) exceeds max_package_chars budget (800)"
+}

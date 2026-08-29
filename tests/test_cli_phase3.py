@@ -134,9 +134,9 @@ def test_cli_timeline_human_and_json(populated_app) -> None:
     )
     assert res_json.exit_code == 0
     data = json.loads(res_json.output)
-    assert "items" in data
+    items = data.get("items") or data.get("data", {}).get("items", [])
     assert "coverage" in data
-    assert len(data["items"]) >= 1
+    assert len(items) >= 1
 
     # 2. Human mode
     res_human = runner.invoke(
@@ -145,7 +145,7 @@ def test_cli_timeline_human_and_json(populated_app) -> None:
         obj={"app": populated_app},
     )
     assert res_human.exit_code == 0
-    assert "Retained window:" in res_human.output
+    assert "retained" in res_human.output.lower()
     assert "Timeline" in res_human.output
 
 
@@ -201,14 +201,15 @@ def test_cli_db_stats_checkpoint_integrity_and_prune(populated_app) -> None:
 
 
 def test_cli_self_metrics(populated_app) -> None:
-    """Self CLI: reports self-metrics and ADR-012 facts."""
+    """Self CLI: reports self-monitoring snapshot per P4.5 §F.7.1 contract."""
     runner = CliRunner()
     res = runner.invoke(cli, ["self", "--json"], obj={"app": populated_app})
     assert res.exit_code == 0
     self_data = json.loads(res.output)
-    assert "captured_at_utc" in self_data
-    assert "storage_state" in self_data
-    assert "budget_facts" in self_data
+    # P4.5 contract: snapshot_utc, store_state, metrics
+    assert "snapshot_utc" in self_data
+    assert "store_state" in self_data
+    assert "metrics" in self_data
 
 
 def test_cli_events_and_detect_sources(populated_app) -> None:

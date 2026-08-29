@@ -104,6 +104,7 @@ class CortexApplication:
         recursion_guard: RecursionGuard,
         selfmon_collector: SelfMonCollector,
         timeline_engine: TimelineEngine,
+        api_server: Any = None,
     ) -> None:
         self._config = config
         self._container = container
@@ -127,8 +128,13 @@ class CortexApplication:
         self._recursion_guard = recursion_guard
         self._selfmon_collector = selfmon_collector
         self._timeline_engine = timeline_engine
+        self._api_server = api_server
         self._initialized: bool = False
         self._running: bool = False
+
+    @property
+    def api_server(self) -> Any:
+        return self._api_server
 
     @property
     def config(self) -> AppConfiguration:
@@ -265,9 +271,11 @@ class CortexApplication:
         if self._storage_engine._writer is None:
             self._storage_engine.start()
 
+        if self._api_server is not None:
+            self._api_server.start()
+
         self._running = True
         self._logger.info("Cortex application runtime started")
-
 
     def stop(self) -> None:
         """Gracefully stop the Cortex runtime."""
@@ -275,6 +283,9 @@ class CortexApplication:
             return
 
         self._logger.info("Stopping Cortex application...")
+        if self._api_server is not None:
+            self._api_server.stop()
+
         for name in list(self._plugin_loader.loaded_plugins.keys()):
             self._plugin_loader.unload(name)
 
@@ -511,6 +522,15 @@ def create_app(
     )
     container.register_instance(PluginLoader, plugin_loader)
 
+    # 18. Extension point 1: Loopback HTTP API server (§F.9)
+    from cortex_v1.api.server import ApiServer
+    api_server = ApiServer(
+        config=config.api,
+        storage_engine=storage_engine,
+        base_dir=config.base_dir,
+        logger=logger,
+    )
+
     # 17. Application
     app = CortexApplication(
         config=config,
@@ -535,6 +555,7 @@ def create_app(
         recursion_guard=recursion_guard,
         selfmon_collector=selfmon_collector,
         timeline_engine=timeline_engine,
+        api_server=api_server,
     )
 
     return app

@@ -1,0 +1,8 @@
+{
+  "qwen2.5:7b": {
+    "why_slow_now": {
+      "response": "{\"evidenceState\": \"sufficient\", \"observedFacts\": [{\"statement\": \"Recorded CPU spike\", \"evidenceIds\": [\"ev-0001\"]}], \"correlations\": [], \"hypotheses\": [], \"conclusion\": null, \"missingEvidence\": [], \"recommendedInvestigations\": []}",
+      "done": true
+    }
+  }
+}

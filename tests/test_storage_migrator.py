@@ -51,12 +51,14 @@ def test_migrator_is_idempotent_when_run_twice(tmp_path: pathlib.Path) -> None:
     clock = ManualClock()
 
     migrator = Migrator()
+    discovered = [m.version for m in migrator.discover_migrations()]
     applied_first = migrator.apply(conn, clock)
-    assert len(applied_first) == 2
-    assert applied_first == (1, 2)
+    assert len(applied_first) == len(discovered)
+    assert applied_first == tuple(discovered)
 
     applied_second = migrator.apply(conn, clock)
     assert len(applied_second) == 0
+
 
     conn.close()
 

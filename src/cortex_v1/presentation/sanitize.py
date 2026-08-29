@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 import unicodedata
 
-__all__ = ["sanitize_display"]
+__all__ = [
+    "quoted_data",
+    "sanitize_display",
+]
 
 _ANSI_PATTERN = re.compile(
     r"\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-?]*[ -/]*[@-~]|[@-Z\\-_])"
@@ -95,3 +98,11 @@ def sanitize_display(raw: str, *, max_cells: int = 80) -> str:
         return "(unprintable)"
 
     return result
+
+
+def quoted_data(raw: str, *, max_cells: int = 240) -> str:
+    """Make an untrusted string safe and encapsulate it inside explicit quoted delimiters."""
+    sanitized = sanitize_display(raw, max_cells=max_cells)
+    escaped = sanitized.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+

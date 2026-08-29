@@ -1,0 +1,65 @@
+/* Cortex TUI Layout and Theme Stylesheet (§F.12) */
+
+Screen {
+    layout: vertical;
+    background: $background;
+    color: $text;
+}
+
+HeaderBar {
+    dock: top;
+    height: 1;
+    background: $panel;
+    color: $text;
+    padding: 0 1;
+}
+
+#main-layout {
+    layout: horizontal;
+    height: 1fr;
+}
+
+NavSidebar {
+    width: 18;
+    background: $surface;
+    border-right: solid $primary;
+    padding: 1 1;
+}
+
+#grid-container {
+    layout: grid;
+    grid-size: 2 3;
+    grid-columns: 1fr 1fr;
+    grid-rows: 1fr 2fr 1fr;
+    height: 100%;
+    width: 1fr;
+}
+
+BasePanel {
+    border: round $primary;
+    height: 100%;
+    padding: 0 1;
+    overflow-y: auto;
+}
+
+BasePanel:focus {
+    border: round $accent;
+}
+
+#footer-bar {
+    dock: bottom;
+    height: 1;
+    background: $panel;
+    color: $text-muted;
+    padding: 0 1;
+}
+
+#too-small-container {
+    align: center middle;
+    width: 100%;
+    height: 100%;
+    background: $surface;
+    color: $error;
+    border: double $error;
+    padding: 2 4;
+}

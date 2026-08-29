@@ -72,8 +72,19 @@ class TemplateId(StrEnum):
     S_UNAVAILABLE = "S_UNAVAILABLE"
     S_ERROR = "S_ERROR"
 
+    # Recommendations (§F.10)
+    REC_INSPECT_PROCESS = "REC_INSPECT_PROCESS"
+    REC_INSPECT_DISK = "REC_INSPECT_DISK"
+    REC_INSPECT_SERVICE = "REC_INSPECT_SERVICE"
+    REC_COMPARE_PREVIOUS = "REC_COMPARE_PREVIOUS"
+    REC_COLLECT_DIAGNOSTIC = "REC_COLLECT_DIAGNOSTIC"
+    REC_ENABLE_CAPABILITY = "REC_ENABLE_CAPABILITY"
+    REC_EXTEND_RETENTION = "REC_EXTEND_RETENTION"
+    REC_WIDEN_WINDOW = "REC_WIDEN_WINDOW"
+
     # Placeholder
     P_UNPRINTABLE = "P_UNPRINTABLE"
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -408,6 +419,72 @@ _REGISTERED_TEMPLATES: list[Template] = [
         surface="all",
     ),
 
+    # Recommendations (§F.10)
+    Template(
+        template_id=TemplateId.REC_INSPECT_PROCESS,
+        version=1,
+        text="inspect the co-occurring process {process_name}",
+        required_slots=("process_name",),
+        level=EpistemicLevel.OBSERVED,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_INSPECT_DISK,
+        version=1,
+        text="inspect disk activity during window {window_start} to {window_end}",
+        required_slots=("window_start", "window_end"),
+        level=EpistemicLevel.OBSERVED,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_INSPECT_SERVICE,
+        version=1,
+        text="inspect newly recorded service {service_name}",
+        required_slots=("service_name",),
+        level=EpistemicLevel.OBSERVED,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_COMPARE_PREVIOUS,
+        version=1,
+        text="compare pattern with previous occurrence ({count} similar recorded)",
+        required_slots=("count",),
+        level=EpistemicLevel.CORRELATED,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_COLLECT_DIAGNOSTIC,
+        version=1,
+        text="collect diagnostic observation bundle for window {window_start} to {window_end}",
+        required_slots=("window_start", "window_end"),
+        level=EpistemicLevel.OBSERVED,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_ENABLE_CAPABILITY,
+        version=1,
+        text="enable observation capability {capability} to record attribution",
+        required_slots=("capability",),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_EXTEND_RETENTION,
+        version=1,
+        text="extend retention window to retain records prior to {earliest_utc}",
+        required_slots=("earliest_utc",),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+    Template(
+        template_id=TemplateId.REC_WIDEN_WINDOW,
+        version=1,
+        text="widen observation time range to capture preceding activity",
+        required_slots=(),
+        level=EpistemicLevel.INSUFFICIENT,
+        surface="all",
+    ),
+
     # Placeholder
     Template(
         template_id=TemplateId.P_UNPRINTABLE,
@@ -417,6 +494,7 @@ _REGISTERED_TEMPLATES: list[Template] = [
         level=EpistemicLevel.INSUFFICIENT,
         surface="all",
     ),
+
 ]
 
 TEMPLATES: Mapping[str, Template] = {t.template_id: t for t in _REGISTERED_TEMPLATES}

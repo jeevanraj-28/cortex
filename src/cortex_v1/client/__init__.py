@@ -1,7 +1,27 @@
-"""Cortex HTTP Client Subsystem (Phase 4).
-
-Stdlib urllib.request client for interacting with the Cortex daemon API.
+"""Cortex HTTP API Client package (§F.10).
 """
 from __future__ import annotations
 
-__all__: list[str] = []
+from cortex_v1.client.api_client import CortexClient
+from cortex_v1.client.errors import (
+    CortexApiError,
+    CortexAuthError,
+    CortexClientError,
+    CortexConnectionError,
+    CortexTimeoutError,
+)
+from cortex_v1.client.fake_transport import FakeTransport
+from cortex_v1.client.http_transport import HttpTransport
+from cortex_v1.client.transport import Transport
+
+__all__ = [
+    "CortexApiError",
+    "CortexAuthError",
+    "CortexClientError",
+    "CortexConnectionError",
+    "CortexClient",
+    "CortexTimeoutError",
+    "FakeTransport",
+    "HttpTransport",
+    "Transport",
+]

@@ -1,0 +1,10 @@
+=== CORTEX TUI SNAPSHOT (120x40) ===
+HEADER: HeaderViewModel(daemon_status='OK', storage_status='OK', retained_window='last 24h', reasoning_status='OFFLINE (deterministic)', now_utc='2026-08-28T04:59:47Z')
+NAV: active_index=1
+SUMMARY: state=READY
+PROCESSES: state=READY
+EVENTS: state=READY
+INSIGHTS: state=READY
+ASSESSMENT: state=READY
+ERRORS: state=READY
+=== END SNAPSHOT ===

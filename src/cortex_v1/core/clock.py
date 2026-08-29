@@ -27,6 +27,10 @@ T = TypeVar("T")
 class Clock(Protocol):
     """Abstract clock protocol owning time queries, sleeps, and timeouts."""
 
+    def now_utc(self) -> datetime.datetime:
+        """Return current time as timezone-aware UTC datetime."""
+        ...
+
     def now_utc_iso(self) -> str:
         """Return current time in ISO-8601 UTC format."""
         ...
@@ -47,6 +51,9 @@ class Clock(Protocol):
 class SystemClock(Clock):
     """Production clock using real system time, monotonic perf_counter, and asyncio."""
 
+    def now_utc(self) -> datetime.datetime:
+        return datetime.datetime.now(datetime.UTC)
+
     def now_utc_iso(self) -> str:
         return datetime.datetime.now(datetime.UTC).isoformat()
 
@@ -61,6 +68,39 @@ class SystemClock(Clock):
         return await asyncio.wait_for(coro, timeout=seconds)
 
 
+class FrozenClock(Clock):
+    """Frozen clock returning a fixed datetime and monotonic value."""
+
+    def __init__(
+        self,
+        frozen_time: datetime.datetime | None = None,
+        monotonic_value: float = 1000.0,
+    ) -> None:
+        if frozen_time is None:
+            self._frozen_time = datetime.datetime(2026, 8, 28, 12, 0, 0, tzinfo=datetime.UTC)
+        elif frozen_time.tzinfo is None:
+            self._frozen_time = frozen_time.replace(tzinfo=datetime.UTC)
+        else:
+            self._frozen_time = frozen_time
+        self._monotonic = monotonic_value
+
+    def now_utc(self) -> datetime.datetime:
+        return self._frozen_time
+
+    def now_utc_iso(self) -> str:
+        return self._frozen_time.isoformat()
+
+    def monotonic(self) -> float:
+        return self._monotonic
+
+    async def sleep(self, seconds: float) -> None:
+        pass
+
+    async def timeout(self, coro: Awaitable[T], seconds: float) -> T:
+        task: asyncio.Task[T] = asyncio.ensure_future(coro)
+        return await task
+
+
 class ManualClock(Clock):
     """Virtual-time deterministic clock for testing.
 
@@ -73,6 +113,11 @@ class ManualClock(Clock):
         self._utc_offset: float = 1774000000.0  # arbitrary stable epoch base
         self._sleepers: list[tuple[float, asyncio.Future[None]]] = []
         self._timeouts: list[tuple[float, asyncio.Task[Any]]] = []
+
+    def now_utc(self) -> datetime.datetime:
+        return datetime.datetime.fromtimestamp(
+            self._utc_offset + self._monotonic, tz=datetime.UTC
+        )
 
     def now_utc_iso(self) -> str:
         dt = datetime.datetime.fromtimestamp(

@@ -155,6 +155,56 @@ class ExportConfig:
     redact_command_lines: bool = True
 
 
+@dataclass(frozen=True, slots=True)
+class ReasoningConfig:
+    """Configuration for reasoning worker and provider (§F.13.1)."""
+
+    enabled: bool = True
+    provider: str = "null"
+    max_items: int = 40
+    max_package_chars: int = 24000
+    max_field_chars: int = 240
+    timeout_seconds: int = 30
+    queue_maxsize: int = 4
+    max_attempts: int = 2
+
+
+@dataclass(frozen=True, slots=True)
+class ModelConfig:
+    """Configuration for external model server (§F.13.2)."""
+
+    endpoint: str = "http://127.0.0.1:11434"
+    name: str = ""
+    digest: str = ""
+    seed: int = 7
+    num_predict: int = 1024
+    max_response_bytes: int = 262144
+
+
+@dataclass(frozen=True, slots=True)
+class RecommendationsConfig:
+    """Configuration for closed recommendation catalogue and generator (§F.13.3)."""
+
+    enabled: bool = True
+    max_results: int = 5
+    default_staleness_seconds: int = 3600
+
+
+@dataclass(frozen=True, slots=True)
+class ActionsConfig:
+    """Configuration for controlled actions boundary (§F.13.4)."""
+
+    enabled: bool = False
+    permitted_risk_tiers: tuple[str, ...] = ("investigate", "safe_diagnostic")
+    approval_ttl_seconds: int = 300
+    cooldown_seconds: int = 600
+    rate_limit_per_hour: int = 6
+    allow_api_approval: bool = False
+    output_dir: str = "var/action_output"
+    actor_allowlist: tuple[str, ...] = ("local_operator",)
+    allow_non_loopback_model: bool = False
+
+
 @dataclass
 class AppConfiguration:
     """Production configuration system for Cortex v1.0."""
@@ -186,11 +236,17 @@ class AppConfiguration:
     storage: StorageConfig = field(default_factory=StorageConfig)
     retention: RetentionConfig = field(default_factory=RetentionConfig)
 
-    # Phase 4 presentation, api, tui, explanation, export settings
+    # Presentation, api, tui, explanation, export settings
     api: ApiConfig = field(default_factory=ApiConfig)
     tui: TuiConfig = field(default_factory=TuiConfig)
     explanation: ExplanationConfig = field(default_factory=ExplanationConfig)
     export: ExportConfig = field(default_factory=ExportConfig)
+
+    # Phase 5 reasoning, model, recommendations, actions settings
+    reasoning: ReasoningConfig = field(default_factory=ReasoningConfig)
+    model: ModelConfig = field(default_factory=ModelConfig)
+    recommendations: RecommendationsConfig = field(default_factory=RecommendationsConfig)
+    actions: ActionsConfig = field(default_factory=ActionsConfig)
 
 
     def validate(self) -> None:
@@ -252,6 +308,10 @@ class AppConfiguration:
         tui_cfg = TuiConfig(**config_data.get("tui", {})) if "tui" in config_data else TuiConfig()
         explanation_cfg = ExplanationConfig(**config_data.get("explanation", {})) if "explanation" in config_data else ExplanationConfig()
         export_cfg = ExportConfig(**config_data.get("export", {})) if "export" in config_data else ExportConfig()
+        reasoning_cfg = ReasoningConfig(**config_data.get("reasoning", {})) if "reasoning" in config_data else ReasoningConfig()
+        model_cfg = ModelConfig(**config_data.get("model", {})) if "model" in config_data else ModelConfig()
+        recommendations_cfg = RecommendationsConfig(**config_data.get("recommendations", {})) if "recommendations" in config_data else RecommendationsConfig()
+        actions_cfg = ActionsConfig(**config_data.get("actions", {})) if "actions" in config_data else ActionsConfig()
 
         config = cls(
             name=config_data.get("name", "cortex-v1"),
@@ -275,6 +335,10 @@ class AppConfiguration:
             tui=tui_cfg,
             explanation=explanation_cfg,
             export=export_cfg,
+            reasoning=reasoning_cfg,
+            model=model_cfg,
+            recommendations=recommendations_cfg,
+            actions=actions_cfg,
         )
 
         config.validate()
@@ -298,6 +362,53 @@ class AppConfiguration:
             "capability_sandboxing": self.capability_sandboxing,
             "default_sampling_interval": self.default_sampling_interval,
             "max_episode_duration": self.max_episode_duration,
+            "api": {
+                "enabled": self.api.enabled,
+                "host": self.api.host,
+                "port": self.api.port,
+                "allow_non_loopback": self.api.allow_non_loopback,
+                "token_path": self.api.token_path,
+                "max_workers": self.api.max_workers,
+                "read_wait_ms": self.api.read_wait_ms,
+                "max_range_seconds": self.api.max_range_seconds,
+                "max_limit": self.api.max_limit,
+                "request_timeout_seconds": self.api.request_timeout_seconds,
+                "shutdown_timeout_seconds": self.api.shutdown_timeout_seconds,
+            },
+            "reasoning": {
+                "enabled": self.reasoning.enabled,
+                "provider": self.reasoning.provider,
+                "max_items": self.reasoning.max_items,
+                "max_package_chars": self.reasoning.max_package_chars,
+                "max_field_chars": self.reasoning.max_field_chars,
+                "timeout_seconds": self.reasoning.timeout_seconds,
+                "queue_maxsize": self.reasoning.queue_maxsize,
+                "max_attempts": self.reasoning.max_attempts,
+            },
+            "model": {
+                "endpoint": self.model.endpoint,
+                "name": self.model.name,
+                "digest": self.model.digest,
+                "seed": self.model.seed,
+                "num_predict": self.model.num_predict,
+                "max_response_bytes": self.model.max_response_bytes,
+            },
+            "recommendations": {
+                "enabled": self.recommendations.enabled,
+                "max_results": self.recommendations.max_results,
+                "default_staleness_seconds": self.recommendations.default_staleness_seconds,
+            },
+            "actions": {
+                "enabled": self.actions.enabled,
+                "permitted_risk_tiers": list(self.actions.permitted_risk_tiers),
+                "approval_ttl_seconds": self.actions.approval_ttl_seconds,
+                "cooldown_seconds": self.actions.cooldown_seconds,
+                "rate_limit_per_hour": self.actions.rate_limit_per_hour,
+                "allow_api_approval": self.actions.allow_api_approval,
+                "output_dir": self.actions.output_dir,
+                "actor_allowlist": list(self.actions.actor_allowlist),
+                "allow_non_loopback_model": self.actions.allow_non_loopback_model,
+            },
         }
 
 
